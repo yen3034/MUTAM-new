@@ -5,7 +5,7 @@ export const geminiProvider: ModelProvider = {
   async generate(messages: ChatMessage[], systemPrompt: string): Promise<ModelReply> {
     const key = process.env.GEMINI_API_KEY;
     if (!key) throw new Error("Gemini is not configured. Add GEMINI_API_KEY in Vercel environment variables.");
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
     const contents = messages.slice(-24).map((message) => ({
       role: message.role === "assistant" ? "model" : "user",
       parts: [{ text: message.content }],
