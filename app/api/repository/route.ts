@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 
 const REPOSITORY = "yen3034/MUTAM-new";
-const ALLOWED_PREFIXES = ["app/", "lib/", "public/", ".github/workflows/"];
+const ALLOWED_PREFIXES = ["app/", "lib/", "public/"];
 const ALLOWED_ROOT_FILES = ["package.json", "tsconfig.json", "next.config.ts"];
 
 function isAllowedPath(path: string) {
