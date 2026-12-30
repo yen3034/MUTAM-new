@@ -106,7 +106,14 @@ export default function Home() {
             rows={1}
             aria-label="Message MUTAM"
           />
-          <button type="submit" disabled={!input.trim() || busy} aria-label="Send message">{busy ? "…" : "↑"}</button>
+          <button type="submit" disabled={!input.trim() || busy} aria-label="Send message">
+            {busy ? "…" : (
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 19V5" />
+                <path d="m5 12 7-7 7 7" />
+              </svg>
+            )}
+          </button>
         </form>
         <p className="disclaimer">MUTAM can make mistakes. Verify important information.</p>
       </footer>
