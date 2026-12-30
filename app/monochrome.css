@@ -1,27 +1,2 @@
-:root{--accent:#d1d5d9}
-.shell{background:radial-gradient(ellipse at 62% 35%,#15181c 0%,var(--bg) 55%)}
-.brand{padding-bottom:34px;min-height:66px}
-.brand-logo{display:block;width:100%;max-width:190px;height:auto;object-fit:contain}
-.brand .mobile-close{margin-left:auto}
-.brand-mark{display:none}
-.new-chat{border-color:#41464c;background:#1b1e22;color:#e2e4e7}
-.new-chat span,.side-icon,.starter-arrow{color:#b7bdc3}
-.side-item.active{background:#1b1e22;color:#e2e4e7}
-.side-status{border-color:#343a40}
-.status-dot.online,.top-indicator{background:#c5cbd0;box-shadow:0 0 10px #c5cbd055}
-.eyebrow{color:#aeb4ba}
-.eyebrow span{background:#d1d5d9;box-shadow:0 0 12px #d1d5d955}
-h1 em{color:#d1d5d9}
-.starter{background:linear-gradient(145deg,#171a1e,#101317);border-color:#30363d}
-.starter:hover{border-color:#666d75}
-.starter-arrow{color:#b7bdc3}
-.setup-note{border-color:#454a50;background:#171a1e;color:#d0d4d8}
-.setup-note>span{border-color:#777e85}
-.setup-note p{color:#b3bac0}
-.setup-note code{color:#e0e3e6}
-.avatar{border-color:#50565d;color:#d1d5d9}
-.message-label{color:#aeb4ba}
-.typing i{background:#bfc5cb}
-.composer{border-color:#3b4148;background:#15191d}
-.composer:focus-within{border-color:#7c858e}
-.composer-bottom button{background:var(--accent);color:#101215}
+/* MUTAM monochrome logo and interface compatibility layer.
+   Accent colours are defined in globals.css. The official logo asset is unchanged. */
