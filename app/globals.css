@@ -34,7 +34,7 @@ button { color: inherit; }
 .composer:focus-within { border-color: #b8b8b8; }
 .composer textarea { flex: 1; min-width: 0; resize: none; outline: none; border: 0; background: transparent; color: #242424; font-size: 15px; line-height: 1.5; min-height: 25px; max-height: 160px; padding: 0; }
 .composer textarea::placeholder { color: #999; }
-.composer button { width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; background: #9ABF8D; color: #172016; font-size: 22px; line-height: 1; cursor: pointer; }
+.composer button { width: 34px; height: 34px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: #9ABF8D; color: #172016; font-size: 22px; line-height: 1; cursor: pointer; }
 .composer button:disabled { opacity: .45; cursor: default; }
 .disclaimer { margin: 10px auto 0; text-align: center; color: #999; font-size: 11px; }
 .typing { display: flex; gap: 5px; padding: 8px 0; }
