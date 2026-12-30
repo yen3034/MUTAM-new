@@ -7,6 +7,10 @@ import type { ChatMessage } from "@/lib/harness/types";
 
 export const runtime = "nodejs";
 
+function isImageRequest(text: string) {
+  return /\b(generate|create|make|draw|paint|produce)\b.{0,50}\b(image|picture|illustration|artwork|photo|portrait|wallpaper)\b|\b(image|picture|illustration|artwork|wallpaper)\b.{0,40}\b(of|showing|depicting)\b/i.test(text);
+}
+
 export async function GET() {
   return NextResponse.json({
     ok: true,
@@ -15,7 +19,8 @@ export async function GET() {
     capabilities: {
       intentRouting: true,
       requestPolicy: true,
-      githubReadAccess: Boolean(process.env.GITHUB_TOKEN)
+      githubReadAccess: Boolean(process.env.GITHUB_TOKEN),
+      imageGeneration: Boolean(process.env.GEMINI_API_KEY)
     }
   });
 }
@@ -51,6 +56,39 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Image requests use a dedicated Gemini image model, while ordinary chat keeps using the text model.
+    if (isImageRequest(latest.content)) {
+      const key = process.env.GEMINI_API_KEY;
+      if (!key) return NextResponse.json({ error: "Image generation is not configured. Add GEMINI_API_KEY in Vercel." }, { status: 503 });
+
+      const model = process.env.GEMINI_IMAGE_MODEL || "gemini-nano-banana-3";
+      const imageResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key, "Api-Revision": "2026-05-20" },
+        body: JSON.stringify({ model, input: latest.content }),
+        cache: "no-store"
+      });
+      const imageResult = await imageResponse.json().catch(() => null);
+      if (!imageResponse.ok) {
+        const detail = imageResult?.error?.message || `Gemini image generation failed (${imageResponse.status}).`;
+        return NextResponse.json({ error: detail }, { status: imageResponse.status >= 500 ? 502 : imageResponse.status });
+      }
+
+      const image = imageResult?.output_image;
+      if (!image?.data || typeof image.data !== "string") {
+        return NextResponse.json({ error: "Gemini completed the request but did not return an image. Check that the selected image model is available to your API key." }, { status: 502 });
+      }
+      const mimeType = typeof image.mime_type === "string" && /^image\/(png|jpeg|webp)$/.test(image.mime_type) ? image.mime_type : "image/png";
+      return NextResponse.json({
+        message: imageResult?.output_text || "Generated image",
+        imageData: `data:${mimeType};base64,${image.data}`,
+        provider: "Google Gemini",
+        model,
+        intent: "image-generation",
+        blocked: false
+      });
+    }
+
     let systemPrompt = MUTAM_SYSTEM_PROMPT;
     if (intent === "modification") {
       systemPrompt += `
@@ -70,7 +108,6 @@ Do not claim to have inspected repository files unless repository access was act
 
     const reply = await runHarness(messages, systemPrompt);
 
-    // For modification requests, screen Gemini's proposed plan/text as a second policy gate.
     if (intent === "modification") {
       const outputPolicy = checkRequestPolicy(reply.text);
       if (!outputPolicy.allowed) {
