@@ -35,7 +35,7 @@ export default function Home() {
   function newChat() { setMessages([]); setError(""); setMenuOpen(false); inputRef.current?.focus(); }
   return <main className="shell">
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
-      <div className="brand"><div className="brand-mark">M</div><span>MUTAM</span><button className="mobile-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button></div>
+      <div className="brand"><img className="brand-logo" src="/mutam-logo.svg" alt="MUTAM" /><button className="mobile-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button></div>
       <button className="new-chat" onClick={newChat}><span>＋</span> New conversation</button>
       <div className="side-label">WORKSPACE</div>
       <div className="side-item active"><span className="side-icon">◈</span> Assistant</div>
