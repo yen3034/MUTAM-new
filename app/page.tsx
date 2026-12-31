@@ -42,7 +42,7 @@ export default function Home() {
     setShowUnlock(false);
     setBusy(true);
     try {
-      const looksLikeModification = /\b(change|update|edit|modify|add|remove|delete|replace|redesign|restyle|make|set)\b/i.test(value) && /\b(background|button|microphone|mic|logo|font|colour|color|layout|page|website|interface|component|css|html)\b/i.test(value);
+      const looksLikeModification = /\b(change|update|edit|modify|add|remove|delete|replace|build|create|redesign|restyle|make|turn|set|put)\b/i.test(value) && /\b(background|button|microphone|mic|logo|font|colour|color|layout|page|website|interface|component|css|html|code|header|footer|composer|chat)\b/i.test(value);
       if (looksLikeModification) {
         const modificationResponse = await fetch("/api/modifications", {
           method: "POST",
