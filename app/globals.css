@@ -52,3 +52,20 @@ button { color: inherit; }
   .composer { min-height: 58px; border-radius: 20px; }
   .message.user .message-text { max-width: 88%; }
 }
+
+
+.modification-review { width: min(760px, 100%); margin: 0 auto 14px; padding: 16px; border: 1px solid #d9e2d5; border-radius: 16px; background: #fbfdf9; color: #242424; }
+.modification-review-heading { font-size: 14px; font-weight: 600; }
+.modification-review p { margin: 8px 0; font-size: 14px; line-height: 1.5; }
+.modification-file { margin: 8px 0 12px; color: #666; font-size: 12px; }
+.modification-file code { color: #333; }
+.modification-review details { margin: 10px 0; }
+.modification-review summary { cursor: pointer; color: #555; font-size: 13px; }
+.modification-review pre { max-height: 220px; overflow: auto; padding: 12px; border-radius: 9px; background: #f1f1f1; color: #333; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.modification-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.modification-actions button { min-height: 36px; padding: 8px 12px; border-radius: 10px; border: 1px solid #d7d7d7; font-size: 12px; cursor: pointer; }
+.modification-actions .approve-change { border-color: #9ABF8D; background: #9ABF8D; color: #172016; }
+.modification-actions .reject-change { background: #fff; color: #333; }
+.modification-actions button:disabled { opacity: .5; cursor: default; }
+.modification-review small { display: block; margin-top: 10px; color: #777; font-size: 11px; line-height: 1.4; }
+.modification-status { width: min(760px, 100%); margin: 0 auto 12px; color: #536b4b; font-size: 12px; }
