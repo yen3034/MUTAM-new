@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
         method: "PUT",
         body: JSON.stringify({ message: `MUTAM: ${requestText.slice(0, 60)}`, content: Buffer.from(proposal.content, "utf8").toString("base64"), sha: current.sha, branch: MODIFICATION_BASE_BRANCH })
       });
-      return NextResponse.json({ changed: true, path: proposal.path, message: proposal.summary ? `Done. ${proposal.summary} The update is deploying now.` : "Done. The update is deploying now." });
+      return NextResponse.json({ changed: true, path: proposal.path, message: proposal.summary ? `Committed to the testing branch. ${proposal.summary} The preview is building now.` : "Committed to the testing branch. The preview is building now." });
     }
     return NextResponse.json({ error: "Unknown modification action." }, { status: 400 });
   } catch (error) {
