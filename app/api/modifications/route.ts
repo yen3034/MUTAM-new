@@ -7,13 +7,16 @@ import {
   checkGeneratedCode,
   isModificationPath,
   signModificationProposal,
-  verifyModificationProposal
+  verifyModificationProposal,
+  createOwnerSession,
+  verifyOwnerSession
 } from "@/lib/core/modification";
 
 export const runtime = "nodejs";
 
 const GITHUB_API = "https://api.github.com";
 const REPOSITORY = "yen3034/MUTAM-new";
+const failedUnlocks = new Map<string, { count: number; resetAt: number }>();
 
 function githubHeaders(token: string) {
   return {
@@ -107,13 +110,36 @@ ${styles.content}`;
 
 export async function POST(request: NextRequest) {
   try {
+    const body = await request.json().catch(() => null);
+    if (body?.action === "unlock") {
+      const password = typeof body.password === "string" ? body.password : "";
+      const expected = process.env.MUTAM_OWNER_PASSWORD || "";
+      const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+      const attempt = failedUnlocks.get(address);
+      if (attempt && attempt.resetAt > Date.now() && attempt.count >= 5) {
+        return NextResponse.json({ error: "Too many attempts. Wait 15 minutes before trying again." }, { status: 429 });
+      }
+      const suppliedBytes = Buffer.from(password);
+      const expectedBytes = Buffer.from(expected);
+      const valid = Boolean(expected) && suppliedBytes.length === expectedBytes.length && require("node:crypto").timingSafeEqual(suppliedBytes, expectedBytes);
+      if (!valid) {
+        const next = attempt && attempt.resetAt > Date.now() ? { count: attempt.count + 1, resetAt: attempt.resetAt } : { count: 1, resetAt: Date.now() + 15 * 60 * 1000 };
+        failedUnlocks.set(address, next);
+        return NextResponse.json({ error: "That access code is not correct." }, { status: 401 });
+      }
+      failedUnlocks.delete(address);
+      const response = NextResponse.json({ unlocked: true });
+      response.cookies.set("mutam_owner_session", createOwnerSession(), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 12 * 60 * 60 });
+      return response;
+    }
+    if (!verifyOwnerSession(request.cookies.get("mutam_owner_session")?.value)) {
+      return NextResponse.json({ error: "Enter the owner access code before using the Modification Engine.", needsUnlock: true }, { status: 401 });
+    }
     if (process.env.MUTAM_MODIFICATIONS_ENABLED !== "true") {
-      return NextResponse.json({ error: "The Modification Engine is not enabled yet. It is safely switched off until its access controls and GitHub permissions are configured." }, { status: 503 });
+      return NextResponse.json({ error: "The Modification Engine is switched off until its settings are configured." }, { status: 503 });
     }
     const githubToken = process.env.GITHUB_TOKEN;
     if (!githubToken) return NextResponse.json({ error: "GitHub access is not configured. Add a repository-scoped GITHUB_TOKEN in Vercel." }, { status: 503 });
-
-    const body = await request.json().catch(() => null);
     if (body?.action === "propose") {
       const requestText = typeof body.request === "string" ? body.request.trim() : "";
       if (!requestText || requestText.length > 2_000) return NextResponse.json({ error: "Enter a request of up to 2,000 characters." }, { status: 400 });
@@ -151,8 +177,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "That file has changed since the preview was created. Prepare a fresh proposal before applying it." }, { status: 409 });
       }
 
-      const ref = await githubJson(`${GITHUB_API}/repos/${REPOSITORY}/git/ref/heads/${encodeURIComponent(MODIFICATION_BASE_BRANCH)}`, githubToken);
-      const branchName = `mutam/change-${randomUUID().slice(0, 8)}`;
+      const ref = await githubJson(`${GITHUB_API}/repos/${REPOSITORY}/git/ref/heads/${MODIFICATION_BASE_BRANCH.split("/").map(encodeURIComponent).join("/")}`, githubToken);
+      const branchName = `feature/mutam-change-${randomUUID().slice(0, 8)}`;
       await githubJson(`${GITHUB_API}/repos/${REPOSITORY}/git/refs`, githubToken, {
         method: "POST",
         body: JSON.stringify({ ref: `refs/heads/${branchName}`, sha: ref.object.sha })
