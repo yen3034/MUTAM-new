@@ -2,7 +2,7 @@
 export const MODIFICATION_BASE_BRANCH = "main";
 export const MODIFICATION_ALLOWED_FILES = ["app/page.tsx", "app/globals.css"] as const;
 
-export function isModificationPath(path: string): path is ModificationProposal["path"] {
+export function isModificationPath(path: string): boolean {
   return (MODIFICATION_ALLOWED_FILES as readonly string[]).includes(path);
 }
 
