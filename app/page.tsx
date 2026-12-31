@@ -3,7 +3,7 @@ import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 type Message = { role: "user" | "assistant"; content: string; imageData?: string };
 type ApiStatus = { providers?: { id: string; configured: boolean }[] };
-type PendingProposal = { approvalToken: string; path: string; newContent: string; summary: string };
+type PendingProposal = { approvalToken: string; path: string; oldContent: string; newContent: string; summary: string };
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -59,7 +59,7 @@ export default function Home() {
         if (!modificationResponse.ok) throw new Error(modificationData.error || "MUTAM could not prepare that change.");
         if (modificationData.isModification) {
           setMessages([...next, { role: "assistant", content: "I have prepared a change for your review. Nothing has been changed yet." }]);
-          setPendingProposal({ approvalToken: modificationData.approvalToken, path: modificationData.path, newContent: modificationData.newContent, summary: modificationData.summary });
+          setPendingProposal({ approvalToken: modificationData.approvalToken, path: modificationData.path, oldContent: modificationData.oldContent, newContent: modificationData.newContent, summary: modificationData.summary });
           return;
         }
       }
@@ -179,7 +179,7 @@ export default function Home() {
                   const proposalResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "propose", request: queuedModification }) });
                   const proposalData = await proposalResponse.json();
                   if (!proposalResponse.ok) throw new Error(proposalData.error || "MUTAM could not prepare the change.");
-                  setPendingProposal({ approvalToken: proposalData.approvalToken, path: proposalData.path, newContent: proposalData.newContent, summary: proposalData.summary });
+                  setPendingProposal({ approvalToken: proposalData.approvalToken, path: proposalData.path, oldContent: proposalData.oldContent, newContent: proposalData.newContent, summary: proposalData.summary });
                   setShowUnlock(false); setOwnerPassword("");
                   setMessages(current => [...current, { role: "assistant", content: "The proposed change is ready for your review. Nothing has been changed yet." }]);
                 } catch (err) { setError(err instanceof Error ? err.message : "Access could not be verified."); }
