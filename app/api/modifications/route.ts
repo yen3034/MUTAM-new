@@ -144,6 +144,52 @@ ${styles.content}`;
   };
 }
 
+
+export async function GET() {
+  // Safe, read-only diagnostics for the isolated testing preview. Never return secrets.
+  if (process.env.VERCEL_ENV !== "preview" || process.env.VERCEL_GIT_COMMIT_REF !== MODIFICATION_BASE_BRANCH) {
+    return NextResponse.json({ error: "Diagnostics are available only on the MUTAM testing preview." }, { status: 403 });
+  }
+  const checks: Record<string, unknown> = {
+    modificationEnabled: process.env.MUTAM_MODIFICATIONS_ENABLED === "true",
+    geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
+    githubAppConfigured: Boolean(process.env.MUTAM_GITHUB_APP_ID && process.env.MUTAM_GITHUB_INSTALLATION_ID && process.env.MUTAM_GITHUB_PRIVATE_KEY),
+    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"
+  };
+  try {
+    const token = await getGitHubToken();
+    await readFile("app/page.tsx", token);
+    checks.github = { ok: true, repositoryRead: true };
+  } catch (error) {
+    checks.github = { ok: false, error: error instanceof Error ? error.message : "GitHub diagnostic failed." };
+  }
+  try {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) throw new Error("GEMINI_API_KEY is missing.");
+    const model = String(checks.model);
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: "Reply with exactly OK." }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 8 }
+      }),
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      checks.gemini = { ok: false, status: response.status, error: data?.error?.message || "Gemini request failed." };
+    } else {
+      const reply = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("").trim();
+      checks.gemini = { ok: Boolean(reply), status: response.status, reply: reply || "No text returned." };
+    }
+  } catch (error) {
+    checks.gemini = { ok: false, error: error instanceof Error ? error.message : "Gemini diagnostic failed." };
+  }
+  const passed = Boolean((checks.github as {ok?:boolean})?.ok && (checks.gemini as {ok?:boolean})?.ok && checks.modificationEnabled);
+  return NextResponse.json({ ok: passed, checks });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null);
