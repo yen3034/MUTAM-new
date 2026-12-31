@@ -112,6 +112,11 @@ ${styles.content}`;
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null);
+    // This engine is deliberately restricted to the isolated Vercel Preview deployment
+    // built from the dedicated testing branch. Never allow it to write from Production.
+    if (process.env.VERCEL_ENV !== "preview" || process.env.VERCEL_GIT_COMMIT_REF !== MODIFICATION_BASE_BRANCH) {
+      return NextResponse.json({ error: "The Modification Engine is available only on the MUTAM testing preview." }, { status: 403 });
+    }
     if (process.env.MUTAM_MODIFICATIONS_ENABLED !== "true") {
       return NextResponse.json({ error: "The Modification Engine is switched off until its settings are configured." }, { status: 503 });
     }
