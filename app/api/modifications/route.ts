@@ -36,7 +36,7 @@ async function githubJson(url: string, token: string, init?: RequestInit) {
 
 async function readFile(path: string, token: string) {
   const encoded = path.split("/").map(encodeURIComponent).join("/");
-  const data = await githubJson(`${GITHUB_API}/repos/${REPOSITORY}/contents/${encoded}?ref=${encodeURIComponent(MODIFICATION_BASE_BRANCH)}`, token);
+  const data = await githubJson(`${GITHUB_API}/repos/${REPOSITORY}/contents/${encoded}?ref=${MODIFICATION_BASE_BRANCH.split("/").map(encodeURIComponent).join("/")}`, token);
   if (data?.type !== "file" || typeof data.content !== "string" || typeof data.sha !== "string") {
     throw new Error(`MUTAM could not read ${path} from the development branch.`);
   }
