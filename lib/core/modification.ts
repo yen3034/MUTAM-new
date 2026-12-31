@@ -1,56 +1,9 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const MODIFICATION_BASE_BRANCH = "main";
 export const MODIFICATION_ALLOWED_FILES = ["app/page.tsx", "app/globals.css"] as const;
 
-export type ModificationProposal = {
-  path: (typeof MODIFICATION_ALLOWED_FILES)[number];
-  baseSha: string;
-  content: string;
-  baseContent: string;
-  request: string;
-  expiresAt: number;
-};
-
-function secret() {
-  return process.env.MUTAM_MODIFICATION_SECRET || "";
-}
-
 export function isModificationPath(path: string): path is ModificationProposal["path"] {
   return (MODIFICATION_ALLOWED_FILES as readonly string[]).includes(path);
-}
-
-export function signModificationProposal(proposal: ModificationProposal) {
-  const key = secret();
-  if (key.length < 32) throw new Error("MUTAM_MODIFICATION_SECRET must contain at least 32 characters.");
-  const payload = Buffer.from(JSON.stringify(proposal)).toString("base64url");
-  const signature = createHmac("sha256", key).update(payload).digest("base64url");
-  return `${payload}.${signature}`;
-}
-
-export function verifyModificationProposal(token: string): ModificationProposal | null {
-  const key = secret();
-  if (!key || typeof token !== "string" || token.length > 200_000) return null;
-  const [payload, signature, extra] = token.split(".");
-  if (!payload || !signature || extra) return null;
-  const expected = createHmac("sha256", key).update(payload).digest();
-  let supplied: Buffer;
-  try {
-    supplied = Buffer.from(signature, "base64url");
-  } catch {
-    return null;
-  }
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
-  try {
-    const proposal = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as ModificationProposal;
-    if (!isModificationPath(proposal.path) || typeof proposal.content !== "string" || typeof proposal.baseContent !== "string" ||
-      typeof proposal.baseSha !== "string" || typeof proposal.request !== "string" ||
-      typeof proposal.expiresAt !== "number" || proposal.expiresAt < Date.now()) return null;
-    if (proposal.content.length > 60_000 || proposal.baseContent.length > 60_000 || proposal.request.length > 2_000) return null;
-    return proposal;
-  } catch {
-    return null;
-  }
 }
 
 export function checkGeneratedCode(content: string, baseline = ""): string | null {
@@ -101,22 +54,3 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
   return null;
 }
 
-
-export function createOwnerSession() {
-  const key = secret();
-  if (key.length < 32) throw new Error("MUTAM_MODIFICATION_SECRET must contain at least 32 characters.");
-  const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
-  const payload = String(expiresAt);
-  const signature = createHmac("sha256", key).update(`owner:${payload}`).digest("base64url");
-  return `${payload}.${signature}`;
-}
-
-export function verifyOwnerSession(token: string | undefined) {
-  const key = secret();
-  if (key.length < 32 || !token) return false;
-  const [payload, signature, extra] = token.split(".");
-  if (!payload || !signature || extra || !/^\d+$/.test(payload) || Number(payload) < Date.now()) return false;
-  const expected = createHmac("sha256", key).update(`owner:${payload}`).digest();
-  const supplied = Buffer.from(signature, "base64url");
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
-}
