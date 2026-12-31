@@ -66,7 +66,7 @@ ${requestText}
 
 You may change exactly one of these files: app/page.tsx or app/globals.css.
 Choose the smallest suitable change. Preserve the existing layout, logo, colours and behaviour unless the user explicitly asks to change them.
-Do not add external network requests, external URLs, storage access, analytics, tracking, authentication changes, API routes, secrets, or dependencies.
+Do not add external network requests, storage access, analytics, tracking, authentication changes, API routes, secrets, or dependencies. A normal link to https://chatgpt.com is allowed only when the user explicitly asks for it. Do not add other external links.
 Return JSON only with exactly these fields: {"path":"app/page.tsx or app/globals.css","content":"the complete replacement file as a JSON string","summary":"one short sentence describing the change"}.
 The content field must contain the ENTIRE replacement file, not a diff. Do not use markdown fences.
 
