@@ -137,7 +137,7 @@ export default function Home() {
         <div className="menu-backdrop" onClick={() => setMenuOpen(false)}>
           <aside className="side-menu" onClick={event => event.stopPropagation()} aria-label="Main menu">
             <div className="side-menu-top">
-              <span className="side-menu-title">MUTAM</span>
+              <img className="side-menu-logo" src="/mutam-logo.svg" alt="MUTAM" />
               <button className="menu-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button>
             </div>
             <button className="menu-new-chat" onClick={newChat}>
