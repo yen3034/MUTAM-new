@@ -162,6 +162,7 @@ export async function POST(request: NextRequest) {
         summary: proposal.summary,
         path: proposal.path,
         oldFileSha: proposal.baseSha,
+        oldContent: proposal.baseContent,
         newContent: proposal.content,
         approvalToken: token,
         expiresInSeconds: 900
