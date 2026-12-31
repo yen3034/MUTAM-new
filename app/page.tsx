@@ -25,7 +25,15 @@ export default function Home() {
 
   useEffect(() => {
     fetch("/api/chat").then(r => r.json()).then(setStatus).catch(() => setStatus(null));
+    try {
+      const saved = localStorage.getItem("mutam-chat-history");
+      if (saved) setChatHistory(JSON.parse(saved));
+    } catch { /* Ignore unavailable or invalid local history. */ }
   }, []);
+  useEffect(() => {
+    try { localStorage.setItem("mutam-chat-history", JSON.stringify(chatHistory)); }
+    catch { /* History remains available for this session. */ }
+  }, [chatHistory]);
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
@@ -95,13 +103,32 @@ export default function Home() {
   }
 
   function newChat() {
+    if (messages.length) {
+      const firstUserMessage = messages.find(message => message.role === "user")?.content || "New conversation";
+      setChatHistory(current => [{ id: String(Date.now()), title: firstUserMessage.slice(0, 48), messages, savedAt: Date.now() }, ...current].slice(0, 50));
+    }
     setMessages([]);
+    setMenuOpen(false);
     setError("");
     setPendingProposal(null);
     setModificationStatus("");
     setShowUnlock(false);
     setPullRequestUrl("");
     inputRef.current?.focus();
+  }
+
+  function openSavedChat(chat: ChatHistoryItem) {
+    if (messages.length) {
+      const firstUserMessage = messages.find(message => message.role === "user")?.content || "New conversation";
+      setChatHistory(current => [{ id: String(Date.now()), title: firstUserMessage.slice(0, 48), messages, savedAt: Date.now() }, ...current].slice(0, 50));
+    }
+    setMessages(chat.messages);
+    setError("");
+    setPendingProposal(null);
+    setModificationStatus("");
+    setShowUnlock(false);
+    setPullRequestUrl("");
+    setMenuOpen(false);
   }
 
   return (
