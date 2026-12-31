@@ -7,14 +7,14 @@ export function isModificationPath(path: string): boolean {
 
 export function checkGeneratedCode(content: string, baseline = ""): string | null {
   const forbidden: Array<[RegExp, string]> = [
-    [/<script\\b/i, "script tags"],
-    [/<iframe\\b/i, "embedded external pages"],
+    [/<script\b/i, "script tags"],
+    [/<iframe\b/i, "embedded external pages"],
     [/dangerouslySetInnerHTML/i, "unsafe HTML injection"],
-    [/\\beval\\s*\\(/i, "dynamic code execution"],
-    [/\\bnew\\s+Function\\s*\\(/i, "dynamic code execution"],
-    [/document\\.cookie/i, "browser credential access"],
+    [/\beval\s*\(/i, "dynamic code execution"],
+    [/\bnew\s+Function\s*\(/i, "dynamic code execution"],
+    [/document\.cookie/i, "browser credential access"],
     [/localStorage|sessionStorage/i, "browser storage access"],
-    [/process\\.env|node:/i, "server secrets or server-only modules in browser code"]
+    [/process\.env|node:/i, "server secrets or server-only modules in browser code"]
   ];
   const countMatches = (source: string, pattern: RegExp) => {
     const flags = pattern.flags.replace(/g/g, "");
@@ -26,10 +26,10 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
     }
   }
 
-  const urls = content.match(/https?:\\/\\/[^\\s"'<>]+/gi) ?? [];
+  const urls = content.match(/https?:\/\/[^\s"'<>]+/gi) ?? [];
   for (const rawUrl of urls) {
     try {
-      const hostname = new URL(rawUrl).hostname.toLowerCase().replace(/^www\\./, "");
+      const hostname = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, "");
       if (hostname !== "chatgpt.com") return "Only a direct link to chatgpt.com is allowed in this first version.";
     } catch {
       return "The proposed code contains an invalid external link.";
@@ -37,11 +37,11 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
   }
 
   const newNetworkFeatures: Array<[RegExp, string]> = [
-    [/\\bfetch\\s*\\(/g, "network requests"],
-    [/\\bXMLHttpRequest\\b/g, "network requests"],
-    [/\\bWebSocket\\b/g, "network connections"],
-    [/\\bsendBeacon\\s*\\(/g, "background data sending"],
-    [/\\bwindow\\.open\\s*\\(/g, "new-window navigation"]
+    [/\bfetch\s*\(/g, "network requests"],
+    [/\bXMLHttpRequest\b/g, "network requests"],
+    [/\bWebSocket\b/g, "network connections"],
+    [/\bsendBeacon\s*\(/g, "background data sending"],
+    [/\bwindow\.open\s*\(/g, "new-window navigation"]
   ];
   for (const [pattern, label] of newNetworkFeatures) {
     const count = (value: string) => value.match(pattern)?.length ?? 0;
