@@ -62,16 +62,16 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
     [/\bnew\s+Function\s*\(/i, "dynamic code execution"],
     [/document\.cookie/i, "browser credential access"],
     [/localStorage|sessionStorage/i, "browser storage access"],
-    [/process\.env|node:/i, "server secrets or server-only modules in browser code"],
-    [/https?:\/\//i, "external network references"]
+    [/process\.env|node:/i, "server secrets or server-only modules in browser code"]
   ];
   for (const [pattern, label] of forbidden) {
-    if (pattern.test(content)) return `The proposed code contains a blocked pattern: ${label}.`;
+    if (pattern.test(content)) return "The proposed code contains a blocked pattern: " + label + ".";
   }
-  const urls = content.match(/https?:\\/\\/[^\\s"\x27`)>]+/gi) ?? [];
+
+  const urls = content.match(/https?:\/\/[^\s"'<>]+/gi) ?? [];
   for (const rawUrl of urls) {
     try {
-      const hostname = new URL(rawUrl).hostname.toLowerCase().replace(/^www\\./, "");
+      const hostname = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, "");
       if (hostname !== "chatgpt.com") return "Only a direct link to chatgpt.com is allowed in this first version.";
     } catch {
       return "The proposed code contains an invalid external link.";
@@ -87,7 +87,7 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
   ];
   for (const [pattern, label] of newNetworkFeatures) {
     const count = (value: string) => value.match(pattern)?.length ?? 0;
-    if (count(content) > count(baseline)) return `The proposed change adds a blocked capability: ${label}.`;
+    if (count(content) > count(baseline)) return "The proposed change adds a blocked capability: " + label + ".";
   }
   return null;
 }
