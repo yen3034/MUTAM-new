@@ -69,3 +69,7 @@ button { color: inherit; }
 .modification-actions button:disabled { opacity: .5; cursor: default; }
 .modification-review small { display: block; margin-top: 10px; color: #777; font-size: 11px; line-height: 1.4; }
 .modification-status { width: min(760px, 100%); margin: 0 auto 12px; color: #536b4b; font-size: 12px; }
+
+.owner-access-input { display: block; width: 100%; min-height: 40px; margin: 10px 0; padding: 9px 11px; border: 1px solid #d7d7d7; border-radius: 9px; background: #fff; color: #242424; font-size: 14px; outline: none; }
+.owner-access-input:focus { border-color: #9ABF8D; }
+.modification-status a { color: #536b4b; text-decoration: underline; }
