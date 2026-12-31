@@ -7,6 +7,7 @@ export type ModificationProposal = {
   path: (typeof MODIFICATION_ALLOWED_FILES)[number];
   baseSha: string;
   content: string;
+  baseContent: string;
   request: string;
   expiresAt: number;
 };
@@ -42,28 +43,42 @@ export function verifyModificationProposal(token: string): ModificationProposal 
   if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
   try {
     const proposal = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as ModificationProposal;
-    if (!isModificationPath(proposal.path) || typeof proposal.content !== "string" ||
+    if (!isModificationPath(proposal.path) || typeof proposal.content !== "string" || typeof proposal.baseContent !== "string" ||
       typeof proposal.baseSha !== "string" || typeof proposal.request !== "string" ||
       typeof proposal.expiresAt !== "number" || proposal.expiresAt < Date.now()) return null;
-    if (proposal.content.length > 60_000 || proposal.request.length > 2_000) return null;
+    if (proposal.content.length > 60_000 || proposal.baseContent.length > 60_000 || proposal.request.length > 2_000) return null;
     return proposal;
   } catch {
     return null;
   }
 }
 
-export function checkGeneratedCode(content: string): string | null {
+export function checkGeneratedCode(content: string, baseline = ""): string | null {
   const forbidden: Array<[RegExp, string]> = [
-    [/<script\b/i, "script tags"],
+    [/<script\\b/i, "script tags"],
+    [/<iframe\\b/i, "embedded external pages"],
     [/dangerouslySetInnerHTML/i, "unsafe HTML injection"],
-    [/\beval\s*\(/i, "dynamic code execution"],
-    [/\bnew\s+Function\s*\(/i, "dynamic code execution"],
-    [/document\.cookie/i, "browser credential access"],
+    [/\\beval\\s*\\(/i, "dynamic code execution"],
+    [/\\bnew\\s+Function\\s*\\(/i, "dynamic code execution"],
+    [/document\\.cookie/i, "browser credential access"],
     [/localStorage|sessionStorage/i, "browser storage access"],
-    [/https?:\/\//i, "external network references"]
+    [/process\\.env|node:/i, "server secrets or server-only modules in browser code"],
+    [/https?:\\/\\//i, "external network references"]
   ];
   for (const [pattern, label] of forbidden) {
     if (pattern.test(content)) return `The proposed code contains a blocked pattern: ${label}.`;
+  }
+
+  const newNetworkFeatures: Array<[RegExp, string]> = [
+    [/\\bfetch\\s*\\(/g, "network requests"],
+    [/\\bXMLHttpRequest\\b/g, "network requests"],
+    [/\\bWebSocket\\b/g, "network connections"],
+    [/\\bsendBeacon\\s*\\(/g, "background data sending"],
+    [/\\bwindow\\.open\\s*\\(/g, "new-window navigation"]
+  ];
+  for (const [pattern, label] of newNetworkFeatures) {
+    const count = (value: string) => value.match(pattern)?.length ?? 0;
+    if (count(content) > count(baseline)) return `The proposed change adds a blocked capability: ${label}.`;
   }
   return null;
 }
