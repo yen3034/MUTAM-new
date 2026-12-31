@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const MODIFICATION_BASE_BRANCH = "feature/modification-engine-foundation";
+export const MODIFICATION_BASE_BRANCH = "main";
 export const MODIFICATION_ALLOWED_FILES = ["app/page.tsx", "app/globals.css"] as const;
 
 export type ModificationProposal = {
