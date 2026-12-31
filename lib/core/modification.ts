@@ -1,0 +1,69 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export const MODIFICATION_BASE_BRANCH = "feature/modification-engine-foundation";
+export const MODIFICATION_ALLOWED_FILES = ["app/page.tsx", "app/globals.css"] as const;
+
+export type ModificationProposal = {
+  path: (typeof MODIFICATION_ALLOWED_FILES)[number];
+  baseSha: string;
+  content: string;
+  request: string;
+  expiresAt: number;
+};
+
+function secret() {
+  return process.env.MUTAM_MODIFICATION_SECRET || process.env.GEMINI_API_KEY || "";
+}
+
+export function isModificationPath(path: string): path is ModificationProposal["path"] {
+  return (MODIFICATION_ALLOWED_FILES as readonly string[]).includes(path);
+}
+
+export function signModificationProposal(proposal: ModificationProposal) {
+  const key = secret();
+  if (!key) throw new Error("Modification signing is not configured.");
+  const payload = Buffer.from(JSON.stringify(proposal)).toString("base64url");
+  const signature = createHmac("sha256", key).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+export function verifyModificationProposal(token: string): ModificationProposal | null {
+  const key = secret();
+  if (!key || typeof token !== "string" || token.length > 100_000) return null;
+  const [payload, signature, extra] = token.split(".");
+  if (!payload || !signature || extra) return null;
+  const expected = createHmac("sha256", key).update(payload).digest();
+  let supplied: Buffer;
+  try {
+    supplied = Buffer.from(signature, "base64url");
+  } catch {
+    return null;
+  }
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
+  try {
+    const proposal = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as ModificationProposal;
+    if (!isModificationPath(proposal.path) || typeof proposal.content !== "string" ||
+      typeof proposal.baseSha !== "string" || typeof proposal.request !== "string" ||
+      typeof proposal.expiresAt !== "number" || proposal.expiresAt < Date.now()) return null;
+    if (proposal.content.length > 60_000 || proposal.request.length > 2_000) return null;
+    return proposal;
+  } catch {
+    return null;
+  }
+}
+
+export function checkGeneratedCode(content: string): string | null {
+  const forbidden: Array<[RegExp, string]> = [
+    [/<script\b/i, "script tags"],
+    [/dangerouslySetInnerHTML/i, "unsafe HTML injection"],
+    [/\beval\s*\(/i, "dynamic code execution"],
+    [/\bnew\s+Function\s*\(/i, "dynamic code execution"],
+    [/document\.cookie/i, "browser credential access"],
+    [/localStorage|sessionStorage/i, "browser storage access"],
+    [/https?:\/\//i, "external network references"]
+  ];
+  for (const [pattern, label] of forbidden) {
+    if (pattern.test(content)) return `The proposed code contains a blocked pattern: ${label}.`;
+  }
+  return null;
+}
