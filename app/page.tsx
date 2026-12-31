@@ -158,10 +158,6 @@ export default function Home() {
           </div>
         )}
       </section>
-        )}
-      </section>
-        )}
-      </section>
 
       <footer className="composer-area">
         <form className="composer" onSubmit={submit}>
