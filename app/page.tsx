@@ -36,7 +36,7 @@ export default function Home() {
     setModificationStatus("");
     setBusy(true);
     try {
-      const looksLikeModification = /\\b(change|update|edit|modify|add|remove|delete|replace|redesign|restyle|make|set)\\b/i.test(value) && /\\b(background|button|microphone|mic|logo|font|colour|color|layout|page|website|interface|component|css|html)\\b/i.test(value);
+      const looksLikeModification = /\b(change|update|edit|modify|add|remove|delete|replace|redesign|restyle|make|set)\\b/i.test(value) && /\b(background|button|microphone|mic|logo|font|colour|color|layout|page|website|interface|component|css|html)\\b/i.test(value);
       if (looksLikeModification) {
         const modificationResponse = await fetch("/api/modifications", {
           method: "POST",
