@@ -64,8 +64,17 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
     [/localStorage|sessionStorage/i, "browser storage access"],
     [/process\.env|node:/i, "server secrets or server-only modules in browser code"]
   ];
+  // Proposals contain complete replacement files. Compare against the original
+  // file so existing, unrelated functionality (such as local chat history) is
+  // not mistaken for a newly introduced unsafe capability.
+  const countMatches = (source: string, pattern: RegExp) => {
+    const flags = pattern.flags.replace(/g/g, "");
+    return Array.from(source.matchAll(new RegExp(pattern.source, flags + "g"))).length;
+  };
   for (const [pattern, label] of forbidden) {
-    if (pattern.test(content)) return "The proposed code contains a blocked pattern: " + label + ".";
+    if (countMatches(content, pattern) > countMatches(baseline, pattern)) {
+      return "The proposed code contains a blocked pattern: " + label + ".";
+    }
   }
 
   const urls = content.match(/https?:\/\/[^\s"'<>]+/gi) ?? [];
