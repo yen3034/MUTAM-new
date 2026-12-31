@@ -1,5 +1,6 @@
 "use client";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { detectIntent } from "@/lib/core/request-routing";
 
 type Message = { role: "user" | "assistant"; content: string; imageData?: string };
 type ChatHistoryItem = { id: string; title: string; messages: Message[]; savedAt: number };
@@ -53,7 +54,7 @@ export default function Home() {
     setShowUnlock(false);
     setBusy(true);
     try {
-      const looksLikeModification = /\b(change|update|edit|modify|add|remove|delete|replace|build|create|redesign|restyle|make|turn|set|put)\b/i.test(value) && /\b(background|button|microphone|mic|logo|font|colour|color|layout|page|website|interface|component|css|html|code|header|footer|composer|chat)\b/i.test(value);
+      const looksLikeModification = detectIntent(value) === "modification";
       if (looksLikeModification) {
         const modificationResponse = await fetch("/api/modifications", {
           method: "POST",
