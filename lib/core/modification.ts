@@ -55,26 +55,26 @@ export function verifyModificationProposal(token: string): ModificationProposal 
 
 export function checkGeneratedCode(content: string, baseline = ""): string | null {
   const forbidden: Array<[RegExp, string]> = [
-    [/<script\\b/i, "script tags"],
-    [/<iframe\\b/i, "embedded external pages"],
+    [/<script\b/i, "script tags"],
+    [/<iframe\b/i, "embedded external pages"],
     [/dangerouslySetInnerHTML/i, "unsafe HTML injection"],
-    [/\\beval\\s*\\(/i, "dynamic code execution"],
-    [/\\bnew\\s+Function\\s*\\(/i, "dynamic code execution"],
-    [/document\\.cookie/i, "browser credential access"],
+    [/\beval\s*\(/i, "dynamic code execution"],
+    [/\bnew\s+Function\s*\(/i, "dynamic code execution"],
+    [/document\.cookie/i, "browser credential access"],
     [/localStorage|sessionStorage/i, "browser storage access"],
-    [/process\\.env|node:/i, "server secrets or server-only modules in browser code"],
-    [/https?:\\/\\//i, "external network references"]
+    [/process\.env|node:/i, "server secrets or server-only modules in browser code"],
+    [/https?:\/\//i, "external network references"]
   ];
   for (const [pattern, label] of forbidden) {
     if (pattern.test(content)) return `The proposed code contains a blocked pattern: ${label}.`;
   }
 
   const newNetworkFeatures: Array<[RegExp, string]> = [
-    [/\\bfetch\\s*\\(/g, "network requests"],
-    [/\\bXMLHttpRequest\\b/g, "network requests"],
-    [/\\bWebSocket\\b/g, "network connections"],
-    [/\\bsendBeacon\\s*\\(/g, "background data sending"],
-    [/\\bwindow\\.open\\s*\\(/g, "new-window navigation"]
+    [/\bfetch\s*\(/g, "network requests"],
+    [/\bXMLHttpRequest\b/g, "network requests"],
+    [/\bWebSocket\b/g, "network connections"],
+    [/\bsendBeacon\s*\(/g, "background data sending"],
+    [/\bwindow\.open\s*\(/g, "new-window navigation"]
   ];
   for (const [pattern, label] of newNetworkFeatures) {
     const count = (value: string) => value.match(pattern)?.length ?? 0;
