@@ -5,7 +5,6 @@ import { detectIntent } from "@/lib/core/request-routing";
 type Message = { role: "user" | "assistant"; content: string; imageData?: string };
 type ChatHistoryItem = { id: string; title: string; messages: Message[]; savedAt: number };
 type ApiStatus = { providers?: { id: string; configured: boolean }[] };
-type PendingProposal = { approvalToken: string; path: string; oldContent: string; newContent: string; summary: string };
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -15,12 +14,6 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<ApiStatus | null>(null);
   const [error, setError] = useState("");
-  const [pendingProposal, setPendingProposal] = useState<PendingProposal | null>(null);
-  const [modificationStatus, setModificationStatus] = useState("");
-  const [showUnlock, setShowUnlock] = useState(false);
-  const [ownerPassword, setOwnerPassword] = useState("");
-  const [queuedModification, setQueuedModification] = useState("");
-  const [pullRequestUrl, setPullRequestUrl] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -56,22 +49,11 @@ export default function Home() {
     try {
       const looksLikeModification = detectIntent(value) === "modification";
       if (looksLikeModification) {
-        const modificationResponse = await fetch("/api/modifications", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "propose", request: value })
-        });
+        const modificationResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "change", request: value }) });
         const modificationData = await modificationResponse.json();
-        if (modificationResponse.status === 401 && modificationData.needsUnlock) {
-          setShowUnlock(true);
-          setQueuedModification(value);
-          setMessages([...next, { role: "assistant", content: "The Modification Engine needs the owner access code before it can prepare changes." }]);
-          return;
-        }
-        if (!modificationResponse.ok) throw new Error(modificationData.error || "MUTAM could not prepare that change.");
-        if (modificationData.isModification) {
-          setMessages([...next, { role: "assistant", content: "I have prepared a change for your review. Nothing has been changed yet." }]);
-          setPendingProposal({ approvalToken: modificationData.approvalToken, path: modificationData.path, oldContent: modificationData.oldContent, newContent: modificationData.newContent, summary: modificationData.summary });
+        if (!modificationResponse.ok) throw new Error(modificationData.error || "MUTAM could not make that change.");
+        if (modificationData.changed) {
+          setMessages([...next, { role: "assistant", content: modificationData.message || "Done. The update is deploying now." }]);
           return;
         }
       }
@@ -187,65 +169,10 @@ export default function Home() {
             <div ref={bottomRef} />
           </div>
         )}
-        {pendingProposal && (
-          <section className="modification-review" aria-label="Proposed code change">
-            <div className="modification-review-heading">Proposed change</div>
-            <p>{pendingProposal.summary}</p>
-            <div className="modification-file">File: <code>{pendingProposal.path}</code></div>
-            <details>
-              <summary>View the current file</summary>
-              <pre>{pendingProposal.oldContent}</pre>
-            </details>
-            <details>
-              <summary>View the proposed replacement</summary>
-              <pre>{pendingProposal.newContent}</pre>
-            </details>
-            <div className="modification-actions">
-              <button type="button" className="approve-change" disabled={busy} onClick={async () => {
-                setBusy(true); setError(""); setModificationStatus("");
-                try {
-                  const response = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "apply", approvalToken: pendingProposal.approvalToken }) });
-                  const data = await response.json();
-                  if (!response.ok) throw new Error(data.error || "MUTAM could not apply the approved change.");
-                  setPendingProposal(null);
-                  setModificationStatus("The change was committed to a separate branch and a draft pull request was created. It has not been deployed.");
-                  setMessages(current => [...current, { role: "assistant", content: "The approved change is ready for review on GitHub." }]);
-                  if (data.pullRequestUrl) setPullRequestUrl(data.pullRequestUrl);
-                } catch (err) { setError(err instanceof Error ? err.message : "The change could not be applied."); }
-                finally { setBusy(false); }
-              }}>Approve and prepare GitHub review</button>
-              <button type="button" className="reject-change" onClick={() => { setPendingProposal(null); setModificationStatus("The proposed change was rejected. No repository files were changed."); }}>Reject</button>
-            </div>
-            <small>Approval creates a draft pull request on a separate branch. It does not deploy.</small>
-          </section>
+      </section>
         )}
-        {showUnlock && (
-          <section className="modification-review" aria-label="Owner access">
-            <div className="modification-review-heading">Owner access required</div>
-            <p>Enter the access code configured for MUTAM to prepare this change.</p>
-            <input className="owner-access-input" type="password" value={ownerPassword} onChange={e => setOwnerPassword(e.target.value)} placeholder="Owner access code" autoComplete="current-password" />
-            <div className="modification-actions">
-              <button type="button" className="approve-change" disabled={!ownerPassword || busy} onClick={async () => {
-                setBusy(true); setError("");
-                try {
-                  const unlockResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "unlock", password: ownerPassword }) });
-                  const unlockData = await unlockResponse.json();
-                  if (!unlockResponse.ok) throw new Error(unlockData.error || "Access was not granted.");
-                  const proposalResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "propose", request: queuedModification }) });
-                  const proposalData = await proposalResponse.json();
-                  if (!proposalResponse.ok) throw new Error(proposalData.error || "MUTAM could not prepare the change.");
-                  setPendingProposal({ approvalToken: proposalData.approvalToken, path: proposalData.path, oldContent: proposalData.oldContent, newContent: proposalData.newContent, summary: proposalData.summary });
-                  setShowUnlock(false); setOwnerPassword("");
-                  setMessages(current => [...current, { role: "assistant", content: "The proposed change is ready for your review. Nothing has been changed yet." }]);
-                } catch (err) { setError(err instanceof Error ? err.message : "Access could not be verified."); }
-                finally { setBusy(false); }
-              }}>Unlock and prepare change</button>
-              <button type="button" className="reject-change" onClick={() => { setShowUnlock(false); setOwnerPassword(""); }}>Cancel</button>
-            </div>
-          </section>
+      </section>
         )}
-        {modificationStatus && <p className="modification-status">{modificationStatus}</p>}
-        {pullRequestUrl && <p className="modification-status"><a href={pullRequestUrl} target="_blank" rel="noreferrer">Open the draft GitHub pull request</a></p>}
       </section>
 
       <footer className="composer-area">
