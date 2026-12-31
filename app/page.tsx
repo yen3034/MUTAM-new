@@ -142,7 +142,11 @@ export default function Home() {
             <p>{pendingProposal.summary}</p>
             <div className="modification-file">File: <code>{pendingProposal.path}</code></div>
             <details>
-              <summary>Preview the replacement code</summary>
+              <summary>View the current file</summary>
+              <pre>{pendingProposal.oldContent}</pre>
+            </details>
+            <details>
+              <summary>View the proposed replacement</summary>
               <pre>{pendingProposal.newContent}</pre>
             </details>
             <div className="modification-actions">
