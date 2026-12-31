@@ -11,7 +11,7 @@ html, body { margin: 0; min-height: 100%; background: var(--background); color: 
 body { min-height: 100dvh; }
 button, textarea { font: inherit; }
 button { color: inherit; }
-.app-shell { min-height: 100dvh; display: flex; flex-direction: column; background: #fff; }
+.app-shell { min-height: 100dvh; display: flex; flex-direction: column; background: var(--background); }
 .app-header { height: 64px; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 20px; padding: 0 16px; }
 .app-logo { display: block; width: 108px; height: auto; filter: brightness(0); }
 .menu-toggle { width: 36px; height: 36px; flex: none; display: grid; place-items: center; padding: 7px; border: 0; border-radius: 9px; background: transparent; color: #242424; cursor: pointer; }
@@ -42,7 +42,7 @@ button { color: inherit; }
 .message.user .message-text { max-width: min(80%, 560px); padding: 12px 17px; border-radius: 20px; background: #9ABF8D; color: #172016; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .message.assistant { justify-content: flex-start; }
 .message.assistant .message-text { width: 100%; padding: 2px 0; color: #292929; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
-.composer-area { position: fixed; z-index: 2; bottom: 0; left: 0; right: 0; padding: 18px 24px 14px; background: linear-gradient(to bottom, rgba(255,255,255,0), #fff 22%); }
+.composer-area { position: fixed; z-index: 2; bottom: 0; left: 0; right: 0; padding: 18px 24px 14px; background: linear-gradient(to bottom, transparent, var(--background) 22%); }
 .composer { width: min(760px, 100%); min-height: 62px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 13px 14px 11px 19px; border: 1px solid #dedede; border-radius: 22px; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.045); }
 .composer:focus-within { border-color: #b8b8b8; }
 .composer textarea { flex: 1; min-width: 0; resize: none; outline: none; border: 0; background: transparent; color: #242424; font-size: 15px; line-height: 1.5; min-height: 25px; max-height: 160px; padding: 0; }
