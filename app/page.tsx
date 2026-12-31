@@ -13,6 +13,10 @@ export default function Home() {
   const [error, setError] = useState("");
   const [pendingProposal, setPendingProposal] = useState<PendingProposal | null>(null);
   const [modificationStatus, setModificationStatus] = useState("");
+  const [showUnlock, setShowUnlock] = useState(false);
+  const [ownerPassword, setOwnerPassword] = useState("");
+  const [queuedModification, setQueuedModification] = useState("");
+  const [pullRequestUrl, setPullRequestUrl] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -34,6 +38,8 @@ export default function Home() {
     setError("");
     setPendingProposal(null);
     setModificationStatus("");
+    setPullRequestUrl("");
+    setShowUnlock(false);
     setBusy(true);
     try {
       const looksLikeModification = /\b(change|update|edit|modify|add|remove|delete|replace|redesign|restyle|make|set)\b/i.test(value) && /\b(background|button|microphone|mic|logo|font|colour|color|layout|page|website|interface|component|css|html)\b/i.test(value);
@@ -44,6 +50,12 @@ export default function Home() {
           body: JSON.stringify({ action: "propose", request: value })
         });
         const modificationData = await modificationResponse.json();
+        if (modificationResponse.status === 401 && modificationData.needsUnlock) {
+          setShowUnlock(true);
+          setQueuedModification(value);
+          setMessages([...next, { role: "assistant", content: "The Modification Engine needs the owner access code before it can prepare changes." }]);
+          return;
+        }
         if (!modificationResponse.ok) throw new Error(modificationData.error || "MUTAM could not prepare that change.");
         if (modificationData.isModification) {
           setMessages([...next, { role: "assistant", content: "I have prepared a change for your review. Nothing has been changed yet." }]);
@@ -84,6 +96,8 @@ export default function Home() {
     setError("");
     setPendingProposal(null);
     setModificationStatus("");
+    setShowUnlock(false);
+    setPullRequestUrl("");
     inputRef.current?.focus();
   }
 
@@ -141,7 +155,7 @@ export default function Home() {
                   setPendingProposal(null);
                   setModificationStatus("The change was committed to a separate branch and a draft pull request was created. It has not been deployed.");
                   setMessages(current => [...current, { role: "assistant", content: "The approved change is ready for review on GitHub." }]);
-                  if (data.pullRequestUrl) window.open(data.pullRequestUrl, "_blank", "noopener,noreferrer");
+                  if (data.pullRequestUrl) setPullRequestUrl(data.pullRequestUrl);
                 } catch (err) { setError(err instanceof Error ? err.message : "The change could not be applied."); }
                 finally { setBusy(false); }
               }}>Approve and prepare GitHub review</button>
@@ -150,7 +164,33 @@ export default function Home() {
             <small>Approval creates a draft pull request on a separate branch. It does not deploy.</small>
           </section>
         )}
+        {showUnlock && (
+          <section className="modification-review" aria-label="Owner access">
+            <div className="modification-review-heading">Owner access required</div>
+            <p>Enter the access code configured for MUTAM to prepare this change.</p>
+            <input className="owner-access-input" type="password" value={ownerPassword} onChange={e => setOwnerPassword(e.target.value)} placeholder="Owner access code" autoComplete="current-password" />
+            <div className="modification-actions">
+              <button type="button" className="approve-change" disabled={!ownerPassword || busy} onClick={async () => {
+                setBusy(true); setError("");
+                try {
+                  const unlockResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "unlock", password: ownerPassword }) });
+                  const unlockData = await unlockResponse.json();
+                  if (!unlockResponse.ok) throw new Error(unlockData.error || "Access was not granted.");
+                  const proposalResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "propose", request: queuedModification }) });
+                  const proposalData = await proposalResponse.json();
+                  if (!proposalResponse.ok) throw new Error(proposalData.error || "MUTAM could not prepare the change.");
+                  setPendingProposal({ approvalToken: proposalData.approvalToken, path: proposalData.path, newContent: proposalData.newContent, summary: proposalData.summary });
+                  setShowUnlock(false); setOwnerPassword("");
+                  setMessages(current => [...current, { role: "assistant", content: "The proposed change is ready for your review. Nothing has been changed yet." }]);
+                } catch (err) { setError(err instanceof Error ? err.message : "Access could not be verified."); }
+                finally { setBusy(false); }
+              }}>Unlock and prepare change</button>
+              <button type="button" className="reject-change" onClick={() => { setShowUnlock(false); setOwnerPassword(""); }}>Cancel</button>
+            </div>
+          </section>
+        )}
         {modificationStatus && <p className="modification-status">{modificationStatus}</p>}
+        {pullRequestUrl && <p className="modification-status"><a href={pullRequestUrl} target="_blank" rel="noreferrer">Open the draft GitHub pull request</a></p>}
       </section>
 
       <footer className="composer-area">
