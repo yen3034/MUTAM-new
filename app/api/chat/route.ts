@@ -21,7 +21,7 @@ export async function GET() {
       requestPolicy: true,
       githubReadAccess: Boolean(process.env.GITHUB_TOKEN),
       imageGenerationModelOverride: Boolean(process.env.GEMINI_IMAGE_MODEL),
-      modificationEngine: process.env.MUTAM_MODIFICATIONS_ENABLED === "true" && Boolean(process.env.GITHUB_TOKEN && process.env.MUTAM_OWNER_PASSWORD && process.env.MUTAM_MODIFICATION_SECRET)
+      modificationEngine: process.env.MUTAM_MODIFICATIONS_ENABLED === "true" && Boolean(process.env.GITHUB_TOKEN && process.env.GEMINI_API_KEY)
     }
   });
 }
