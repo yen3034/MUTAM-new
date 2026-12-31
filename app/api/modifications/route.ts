@@ -28,7 +28,9 @@ function githubHeaders(token: string) {
 }
 
 async function githubJson(url: string, token: string, init?: RequestInit) {
-  const response = await fetch(url, { ...init, headers: { ...githubHeaders(token), ...(init?.headers || {}) }, cache: "no-store" });
+  const headers = new Headers(githubHeaders(token));
+  new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
+  const response = await fetch(url, { ...init, headers, cache: "no-store" });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const message = typeof data?.message === "string" ? data.message : `GitHub request failed (${response.status}).`;
