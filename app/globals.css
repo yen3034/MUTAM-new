@@ -12,13 +12,26 @@ body { min-height: 100dvh; }
 button, textarea { font: inherit; }
 button { color: inherit; }
 .app-shell { min-height: 100dvh; display: flex; flex-direction: column; background: #fff; }
-.app-header { height: 64px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+.app-header { height: 64px; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 20px; padding: 0 28px; }
 .app-logo { display: block; width: 108px; height: auto; filter: brightness(0); }
-.header-actions { display: flex; align-items: center; gap: 18px; }
-.connection-dot { width: 7px; height: 7px; border-radius: 50%; background: #c9c9c9; }
-.connection-dot.connected { background: #9ABF8D; }
-.new-chat-button { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; background: #fff; font-size: 21px; line-height: 1; cursor: pointer; }
-.new-chat-button:hover { background: #f7f7f7; }
+.menu-toggle { width: 36px; height: 36px; flex: none; display: grid; place-items: center; padding: 7px; border: 0; border-radius: 9px; background: transparent; color: #242424; cursor: pointer; }
+.menu-toggle:hover, .menu-close:hover { background: #f2f2f2; }
+.menu-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.menu-backdrop { position: fixed; z-index: 10; inset: 0; background: rgba(0,0,0,.22); animation: menu-fade .18s ease-out; }
+.side-menu { position: absolute; inset: 0 auto 0 0; width: min(320px, calc(100vw - 54px)); display: flex; flex-direction: column; padding: 18px 14px 14px; background: #fff; box-shadow: 8px 0 28px rgba(0,0,0,.12); animation: menu-slide .22s ease-out; }
+.side-menu-top { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 20px 10px; }
+.side-menu-title { font-size: 15px; font-weight: 650; letter-spacing: .12em; }
+.menu-close { width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; font-size: 25px; line-height: 1; cursor: pointer; }
+.menu-new-chat { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 11px; border: 1px solid #e8e8e8; border-radius: 11px; background: #fff; text-align: left; font-size: 14px; cursor: pointer; }
+.menu-new-chat:hover, .menu-history-item:hover { background: #f5f5f5; }
+.menu-new-chat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.menu-section-label { margin: 25px 10px 9px; color: #888; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.menu-history { min-height: 0; flex: 1; overflow-y: auto; }
+.menu-history-item { width: 100%; overflow: hidden; padding: 11px 10px; border: 0; border-radius: 9px; background: transparent; color: #333; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; cursor: pointer; }
+.menu-empty-history { padding: 0 10px; color: #999; font-size: 12px; line-height: 1.5; }
+.menu-footer { padding: 13px 10px 4px; border-top: 1px solid #eee; color: #999; font-size: 11px; }
+@keyframes menu-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes menu-slide { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 .chat-area { width: min(760px, 100%); flex: 1; min-height: 0; margin: 0 auto; padding: 28px 28px 170px; display: flex; flex-direction: column; }
 .welcome { margin: auto 0; text-align: center; padding-bottom: 28px; }
 .welcome h1 { margin: 0; font-size: clamp(24px, 4vw, 32px); font-weight: 500; letter-spacing: -1px; }
@@ -44,7 +57,7 @@ button { color: inherit; }
 @keyframes pulse { 0%,70%,100% { opacity: .3; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-4px); } }
 .error-message { margin: 16px 0; color: #a33; font-size: 13px; }
 @media (max-width: 600px) {
-  .app-header { height: 56px; padding: 0 17px; }
+  .app-header { height: 56px; gap: 14px; padding: 0 17px; }
   .app-logo { width: 92px; }
   .chat-area { padding: 20px 17px 150px; }
   .welcome h1 { font-size: 25px; }
