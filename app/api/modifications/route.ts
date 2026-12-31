@@ -65,8 +65,11 @@ async function propose(requestText: string, token: string) {
 ${requestText}
 
 You may change exactly one of these files: app/page.tsx or app/globals.css.
-Choose the smallest suitable change. Preserve the existing layout, logo, colours and behaviour unless the user explicitly asks to change them.
-Do not add external network requests, storage access, analytics, tracking, authentication changes, API routes, secrets, or dependencies. A normal link to https://chatgpt.com is allowed only when the user explicitly asks for it. Do not add other external links.
+Choose the smallest suitable change and make the requested visual result clearly visible in the running interface.
+For background colour requests, update every relevant shared background surface in app/globals.css (including html/body, .app-shell, and the composer-area gradient) so the requested colour is actually visible; keep text readable and preserve the accent colour unless asked otherwise.
+For button requests, add the button to the existing chat interface in app/page.tsx, style it in app/globals.css, and make its purpose clear. If the user asks for a microphone button, add a visible microphone control but do not claim speech recognition works unless it is actually implemented.
+Preserve the existing logo, layout and behaviour unless the user explicitly asks to change them.
+Do not add external network requests, new storage access, analytics, tracking, authentication changes, API routes, secrets, or dependencies. A normal link to https://chatgpt.com is allowed only when the user explicitly asks for it. Do not add other external links.
 Return JSON only with exactly these fields: {"path":"app/page.tsx or app/globals.css","content":"the complete replacement file as a JSON string","summary":"one short sentence describing the change"}.
 The content field must contain the ENTIRE replacement file, not a diff. Do not use markdown fences.
 
@@ -98,6 +101,7 @@ ${styles.content}`;
   }
   if (parsed.content.length > 60_000) throw new Error("The proposed file is too large for this first version.");
   const base = parsed.path === "app/page.tsx" ? page : styles;
+  if (parsed.content === base.content) throw new Error("Gemini did not make a change to the selected file. Please try describing the requested result more specifically.");
   const codeIssue = checkGeneratedCode(parsed.content, base.content);
   if (codeIssue) throw new Error(codeIssue);
   const outputPolicy = checkRequestPolicy(parsed.content);
