@@ -2,11 +2,14 @@
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 type Message = { role: "user" | "assistant"; content: string; imageData?: string };
+type ChatHistoryItem = { id: string; title: string; messages: Message[]; savedAt: number };
 type ApiStatus = { providers?: { id: string; configured: boolean }[] };
 type PendingProposal = { approvalToken: string; path: string; oldContent: string; newContent: string; summary: string };
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [chatHistory, setChatHistory] = useState<ChatHistoryItem[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<ApiStatus | null>(null);
@@ -103,12 +106,32 @@ export default function Home() {
 
   return (
     <main className="app-shell">
-      <header className="app-header">
-        <img className="app-logo" src="/mutam-logo.svg" alt="MUTAM" />
-        <div className="header-actions">
-          <span className={`connection-dot ${configured ? "connected" : ""}`} title={configured ? "AI provider connected" : "AI provider status unavailable"} />
-          <button className="new-chat-button" onClick={newChat} aria-label="New conversation" title="New conversation">＋</button>
+      {menuOpen && (
+        <div className="menu-backdrop" onClick={() => setMenuOpen(false)}>
+          <aside className="side-menu" onClick={event => event.stopPropagation()} aria-label="Main menu">
+            <div className="side-menu-top">
+              <span className="side-menu-title">MUTAM</span>
+              <button className="menu-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button>
+            </div>
+            <button className="menu-new-chat" onClick={newChat}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              <span>New chat</span>
+            </button>
+            <div className="menu-section-label">Recent</div>
+            <div className="menu-history">
+              {chatHistory.length ? chatHistory.map(chat => (
+                <button className="menu-history-item" key={chat.id} onClick={() => openSavedChat(chat)}>{chat.title}</button>
+              )) : <p className="menu-empty-history">Your previous chats will appear here.</p>}
+            </div>
+            <div className="menu-footer">MUTAM · Gemini connected: {configured ? "Yes" : "No"}</div>
+          </aside>
         </div>
+      )}
+      <header className="app-header">
+        <button className="menu-toggle" onClick={() => setMenuOpen(true)} aria-label="Open menu" title="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+        </button>
+        <img className="app-logo" src="/mutam-logo.svg" alt="MUTAM" />
       </header>
 
       <section className="chat-area" aria-label="Conversation">
