@@ -12,7 +12,7 @@ export type ModificationProposal = {
 };
 
 function secret() {
-  return process.env.MUTAM_MODIFICATION_SECRET || process.env.GEMINI_API_KEY || "";
+  return process.env.MUTAM_MODIFICATION_SECRET || "";
 }
 
 export function isModificationPath(path: string): path is ModificationProposal["path"] {
@@ -66,4 +66,24 @@ export function checkGeneratedCode(content: string): string | null {
     if (pattern.test(content)) return `The proposed code contains a blocked pattern: ${label}.`;
   }
   return null;
+}
+
+
+export function createOwnerSession() {
+  const key = secret();
+  if (!key) throw new Error("MUTAM_MODIFICATION_SECRET is not configured.");
+  const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+  const payload = String(expiresAt);
+  const signature = createHmac("sha256", key).update(`owner:${payload}`).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+export function verifyOwnerSession(token: string | undefined) {
+  const key = secret();
+  if (!key || !token) return false;
+  const [payload, signature, extra] = token.split(".");
+  if (!payload || !signature || extra || !/^\d+$/.test(payload) || Number(payload) < Date.now()) return false;
+  const expected = createHmac("sha256", key).update(`owner:${payload}`).digest();
+  const supplied = Buffer.from(signature, "base64url");
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
