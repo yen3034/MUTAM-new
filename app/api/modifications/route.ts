@@ -97,15 +97,16 @@ ${styles.content}`;
     throw new Error("Gemini returned a file or format that MUTAM does not allow.");
   }
   if (parsed.content.length > 60_000) throw new Error("The proposed file is too large for this first version.");
-  const codeIssue = checkGeneratedCode(parsed.content);
+  const base = parsed.path === "app/page.tsx" ? page : styles;
+  const codeIssue = checkGeneratedCode(parsed.content, base.content);
   if (codeIssue) throw new Error(codeIssue);
   const outputPolicy = checkRequestPolicy(parsed.content);
   if (!outputPolicy.allowed) throw new Error("The proposed code did not pass MUTAM's safety checks.");
-  const base = parsed.path === "app/page.tsx" ? page : styles;
   return {
     path: parsed.path,
     baseSha: base.sha,
     content: parsed.content,
+    baseContent: base.content,
     summary: typeof parsed.summary === "string" ? parsed.summary.slice(0, 240) : "A proposed interface change."
   };
 }
@@ -172,7 +173,7 @@ export async function POST(request: NextRequest) {
       if (!proposal) return NextResponse.json({ error: "This approval has expired or is invalid. Ask MUTAM to prepare the change again." }, { status: 400 });
       const policy = checkRequestPolicy(proposal.request);
       if (!policy.allowed) return NextResponse.json({ error: policy.reason, blocked: true }, { status: 403 });
-      const codeIssue = checkGeneratedCode(proposal.content);
+      const codeIssue = checkGeneratedCode(proposal.content, proposal.baseContent);
       if (codeIssue) return NextResponse.json({ error: codeIssue, blocked: true }, { status: 403 });
       const current = await readFile(proposal.path, githubToken);
       if (current.sha !== proposal.baseSha) {
