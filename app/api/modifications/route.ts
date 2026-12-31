@@ -1,22 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomUUID, timingSafeEqual } from "node:crypto";
 import { detectIntent } from "@/lib/core/request-routing";
 import { checkRequestPolicy } from "@/lib/core/policy";
 import {
   MODIFICATION_BASE_BRANCH,
   checkGeneratedCode,
   isModificationPath,
-  signModificationProposal,
-  verifyModificationProposal,
-  createOwnerSession,
-  verifyOwnerSession
 } from "@/lib/core/modification";
 
 export const runtime = "nodejs";
 
 const GITHUB_API = "https://api.github.com";
 const REPOSITORY = "yen3034/MUTAM-new";
-const failedUnlocks = new Map<string, { count: number; resetAt: number }>();
 
 function githubHeaders(token: string) {
   return {
@@ -118,104 +112,28 @@ ${styles.content}`;
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null);
-    if (body?.action === "unlock") {
-      const password = typeof body.password === "string" ? body.password : "";
-      const expected = process.env.MUTAM_OWNER_PASSWORD || "";
-      if ((process.env.MUTAM_MODIFICATION_SECRET || "").length < 32) return NextResponse.json({ error: "Set MUTAM_MODIFICATION_SECRET to a random value of at least 32 characters." }, { status: 503 });
-      if (expected.length < 16) return NextResponse.json({ error: "MUTAM_OWNER_PASSWORD must be at least 16 characters long." }, { status: 503 });
-      const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-      const attempt = failedUnlocks.get(address);
-      if (attempt && attempt.resetAt > Date.now() && attempt.count >= 5) {
-        return NextResponse.json({ error: "Too many attempts. Wait 15 minutes before trying again." }, { status: 429 });
-      }
-      const suppliedBytes = Buffer.from(password);
-      const expectedBytes = Buffer.from(expected);
-      const valid = Boolean(expected) && suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes);
-      if (!valid) {
-        const next = attempt && attempt.resetAt > Date.now() ? { count: attempt.count + 1, resetAt: attempt.resetAt } : { count: 1, resetAt: Date.now() + 15 * 60 * 1000 };
-        failedUnlocks.set(address, next);
-        return NextResponse.json({ error: "That access code is not correct." }, { status: 401 });
-      }
-      failedUnlocks.delete(address);
-      const response = NextResponse.json({ unlocked: true });
-      response.cookies.set("mutam_owner_session", createOwnerSession(), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 12 * 60 * 60 });
-      return response;
-    }
-    if (!verifyOwnerSession(request.cookies.get("mutam_owner_session")?.value)) {
-      return NextResponse.json({ error: "Enter the owner access code before using the Modification Engine.", needsUnlock: true }, { status: 401 });
-    }
     if (process.env.MUTAM_MODIFICATIONS_ENABLED !== "true") {
       return NextResponse.json({ error: "The Modification Engine is switched off until its settings are configured." }, { status: 503 });
     }
     const githubToken = process.env.GITHUB_TOKEN;
     if (!githubToken) return NextResponse.json({ error: "GitHub access is not configured. Add a repository-scoped GITHUB_TOKEN in Vercel." }, { status: 503 });
-    if (body?.action === "propose") {
+    if (body?.action === "change") {
       const requestText = typeof body.request === "string" ? body.request.trim() : "";
-      if (!requestText || requestText.length > 2_000) return NextResponse.json({ error: "Enter a request of up to 2,000 characters." }, { status: 400 });
+      if (!requestText || requestText.length > 2_000) return NextResponse.json({ error: "Describe the change in up to 2,000 characters." }, { status: 400 });
       const intent = detectIntent(requestText);
-      if (intent !== "modification") return NextResponse.json({ isModification: false, intent });
+      if (intent !== "modification") return NextResponse.json({ changed: false, intent });
       const policy = checkRequestPolicy(requestText);
       if (!policy.allowed) return NextResponse.json({ error: policy.reason, blocked: true, category: policy.category }, { status: 403 });
-
       const proposal = await propose(requestText, githubToken);
-      const token = signModificationProposal({
-        ...proposal,
-        request: requestText,
-        expiresAt: Date.now() + 15 * 60 * 1000
-      });
-      return NextResponse.json({
-        isModification: true,
-        summary: proposal.summary,
-        path: proposal.path,
-        oldFileSha: proposal.baseSha,
-        oldContent: proposal.baseContent,
-        newContent: proposal.content,
-        approvalToken: token,
-        expiresInSeconds: 900
-      });
-    }
-
-    if (body?.action === "apply") {
-      const proposal = verifyModificationProposal(body.approvalToken);
-      if (!proposal) return NextResponse.json({ error: "This approval has expired or is invalid. Ask MUTAM to prepare the change again." }, { status: 400 });
-      const policy = checkRequestPolicy(proposal.request);
-      if (!policy.allowed) return NextResponse.json({ error: policy.reason, blocked: true }, { status: 403 });
-      const codeIssue = checkGeneratedCode(proposal.content, proposal.baseContent);
-      if (codeIssue) return NextResponse.json({ error: codeIssue, blocked: true }, { status: 403 });
       const current = await readFile(proposal.path, githubToken);
-      if (current.sha !== proposal.baseSha) {
-        return NextResponse.json({ error: "That file has changed since the preview was created. Prepare a fresh proposal before applying it." }, { status: 409 });
-      }
-
-      const ref = await githubJson(`${GITHUB_API}/repos/${REPOSITORY}/git/ref/heads/${MODIFICATION_BASE_BRANCH.split("/").map(encodeURIComponent).join("/")}`, githubToken);
-      const branchName = `feature/mutam-change-${randomUUID().slice(0, 8)}`;
-      await githubJson(`${GITHUB_API}/repos/${REPOSITORY}/git/refs`, githubToken, {
-        method: "POST",
-        body: JSON.stringify({ ref: `refs/heads/${branchName}`, sha: ref.object.sha })
-      });
+      if (current.sha !== proposal.baseSha) return NextResponse.json({ error: "The interface changed while MUTAM was preparing the update. Please send the request again." }, { status: 409 });
       const encodedPath = proposal.path.split("/").map(encodeURIComponent).join("/");
       await githubJson(`${GITHUB_API}/repos/${REPOSITORY}/contents/${encodedPath}`, githubToken, {
         method: "PUT",
-        body: JSON.stringify({
-          message: `MUTAM: ${proposal.request.slice(0, 60)}`,
-          content: Buffer.from(proposal.content, "utf8").toString("base64"),
-          sha: current.sha,
-          branch: branchName
-        })
+        body: JSON.stringify({ message: `MUTAM: ${requestText.slice(0, 60)}`, content: Buffer.from(proposal.content, "utf8").toString("base64"), sha: current.sha, branch: MODIFICATION_BASE_BRANCH })
       });
-      const pullRequest = await githubJson(`${GITHUB_API}/repos/${REPOSITORY}/pulls`, githubToken, {
-        method: "POST",
-        body: JSON.stringify({
-          title: `MUTAM change: ${proposal.request.slice(0, 60)}`,
-          body: `## Proposed by MUTAM\n\n${proposal.request}\n\nThis change was approved in the MUTAM interface. It targets the development branch only; it has not been deployed.\n\nPlease review the diff and automated checks before merging.`,
-          head: branchName,
-          base: MODIFICATION_BASE_BRANCH,
-          draft: true
-        })
-      });
-      return NextResponse.json({ applied: true, branch: branchName, pullRequestUrl: pullRequest.html_url });
+      return NextResponse.json({ changed: true, path: proposal.path, message: proposal.summary ? `Done. ${proposal.summary} The update is deploying now.` : "Done. The update is deploying now." });
     }
-
     return NextResponse.json({ error: "Unknown modification action." }, { status: 400 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The Modification Engine encountered an error.";
