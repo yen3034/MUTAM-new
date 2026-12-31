@@ -69,7 +69,7 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
   // not mistaken for a newly introduced unsafe capability.
   const countMatches = (source: string, pattern: RegExp) => {
     const flags = pattern.flags.replace(/g/g, "");
-    return Array.from(source.matchAll(new RegExp(pattern.source, flags + "g"))).length;
+    return source.match(new RegExp(pattern.source, flags + "g"))?.length ?? 0;
   };
   for (const [pattern, label] of forbidden) {
     if (countMatches(content, pattern) > countMatches(baseline, pattern)) {
