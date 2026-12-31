@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { detectIntent } from "@/lib/core/request-routing";
 import { checkRequestPolicy } from "@/lib/core/policy";
 import {
@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
       }
       const suppliedBytes = Buffer.from(password);
       const expectedBytes = Buffer.from(expected);
-      const valid = Boolean(expected) && suppliedBytes.length === expectedBytes.length && require("node:crypto").timingSafeEqual(suppliedBytes, expectedBytes);
+      const valid = Boolean(expected) && suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes);
       if (!valid) {
         const next = attempt && attempt.resetAt > Date.now() ? { count: attempt.count + 1, resetAt: attempt.resetAt } : { count: 1, resetAt: Date.now() + 15 * 60 * 1000 };
         failedUnlocks.set(address, next);
