@@ -27,8 +27,8 @@ An early-stage AI assistant with a distinct Core and a modular HARNESS provider 
 - `GEMINI_API_KEY`: required for Gemini chat and modification proposals.
 - `GEMINI_MODEL`: optional text model; defaults to `gemini-3.5-flash-lite`.
 - `MUTAM_MODIFICATIONS_ENABLED`: must be exactly `true` to enable repository modifications. It is false by default.
-- `MUTAM_OWNER_PASSWORD`: a strong, private owner access code. Do not share it.
-- `MUTAM_MODIFICATION_SECRET`: a separate random secret used to sign owner sessions and approval tokens.
+- `MUTAM_OWNER_PASSWORD`: a private owner access code of at least 16 characters. Do not share it.
+- `MUTAM_MODIFICATION_SECRET`: a separate random secret of at least 32 characters used to sign owner sessions and approval tokens.
 - `GITHUB_TOKEN`: a fine-grained token restricted to this repository, with Contents read/write and Pull requests read/write permissions.
 
 Do not enable repository writes on a public deployment until you have reviewed the access controls. The owner-code protection is an initial safeguard, not a substitute for full account authentication and durable rate limiting. Keep all secrets in Vercel environment variables or `.env.local`; never commit them.
@@ -45,6 +45,6 @@ Import the repository as a Next.js project. Add the server-side environment vari
 
 ## Current limits
 
-This is a prototype, not a production-ready autonomous coding agent. Only Gemini is connected. The first Modification Engine can propose changes to the main chat page and global CSS, one file per request. It does not yet modify API routes, dependencies, deployment settings or its own safety controls. Its code checks are basic and require human review. Image generation is not currently available through the configured free Gemini API quota.
+This is a prototype, not a production-ready autonomous coding agent. Only Gemini is connected. The first Modification Engine can propose changes to the main chat page and global CSS, one file per request. It allows a normal link to `chatgpt.com` when explicitly requested, but rejects other external links. It does not yet modify API routes, dependencies, deployment settings or its own safety controls. Its code checks are basic and require human review. Image generation is not currently available through the configured free Gemini API quota.
 
 Never expose provider keys or GitHub tokens in client-side code or commit real secrets.
