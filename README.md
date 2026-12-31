@@ -11,7 +11,7 @@ An early-stage AI assistant with a distinct Core and a modular HARNESS provider 
 - Basic intent routing for conversation, analysis and modification requests.
 - Initial Modification Engine for two interface files: `app/page.tsx` and `app/globals.css`.
 - Modification previews require owner access and explicit approval.
-- Approved changes are written to a new Git branch and opened as a draft pull request against the development branch. They are never deployed automatically.
+- Approved changes are written to a new Git branch and opened as a draft pull request against this testing repository's `main` branch. They are never deployed automatically.
 - GitHub Actions runs a production build on feature-branch pushes.
 
 ## Run locally
