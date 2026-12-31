@@ -68,6 +68,15 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
   for (const [pattern, label] of forbidden) {
     if (pattern.test(content)) return `The proposed code contains a blocked pattern: ${label}.`;
   }
+  const urls = content.match(/https?:\\/\\/[^\\s"\x27`)>]+/gi) ?? [];
+  for (const rawUrl of urls) {
+    try {
+      const hostname = new URL(rawUrl).hostname.toLowerCase().replace(/^www\\./, "");
+      if (hostname !== "chatgpt.com") return "Only a direct link to chatgpt.com is allowed in this first version.";
+    } catch {
+      return "The proposed code contains an invalid external link.";
+    }
+  }
 
   const newNetworkFeatures: Array<[RegExp, string]> = [
     [/\bfetch\s*\(/g, "network requests"],
