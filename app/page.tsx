@@ -41,10 +41,6 @@ export default function Home() {
     setMessages(next);
     setInput("");
     setError("");
-    setPendingProposal(null);
-    setModificationStatus("");
-    setPullRequestUrl("");
-    setShowUnlock(false);
     setBusy(true);
     try {
       const looksLikeModification = detectIntent(value) === "modification";
@@ -93,10 +89,6 @@ export default function Home() {
     setMessages([]);
     setMenuOpen(false);
     setError("");
-    setPendingProposal(null);
-    setModificationStatus("");
-    setShowUnlock(false);
-    setPullRequestUrl("");
     inputRef.current?.focus();
   }
 
@@ -107,10 +99,6 @@ export default function Home() {
     }
     setMessages(chat.messages);
     setError("");
-    setPendingProposal(null);
-    setModificationStatus("");
-    setShowUnlock(false);
-    setPullRequestUrl("");
     setMenuOpen(false);
   }
 
