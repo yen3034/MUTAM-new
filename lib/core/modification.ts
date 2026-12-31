@@ -30,7 +30,7 @@ export function signModificationProposal(proposal: ModificationProposal) {
 
 export function verifyModificationProposal(token: string): ModificationProposal | null {
   const key = secret();
-  if (!key || typeof token !== "string" || token.length > 100_000) return null;
+  if (!key || typeof token !== "string" || token.length > 200_000) return null;
   const [payload, signature, extra] = token.split(".");
   if (!payload || !signature || extra) return null;
   const expected = createHmac("sha256", key).update(payload).digest();
