@@ -22,7 +22,7 @@ export function isModificationPath(path: string): path is ModificationProposal["
 
 export function signModificationProposal(proposal: ModificationProposal) {
   const key = secret();
-  if (!key) throw new Error("Modification signing is not configured.");
+  if (key.length < 32) throw new Error("MUTAM_MODIFICATION_SECRET must contain at least 32 characters.");
   const payload = Buffer.from(JSON.stringify(proposal)).toString("base64url");
   const signature = createHmac("sha256", key).update(payload).digest("base64url");
   return `${payload}.${signature}`;
@@ -86,7 +86,7 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
 
 export function createOwnerSession() {
   const key = secret();
-  if (!key) throw new Error("MUTAM_MODIFICATION_SECRET is not configured.");
+  if (key.length < 32) throw new Error("MUTAM_MODIFICATION_SECRET must contain at least 32 characters.");
   const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
   const payload = String(expiresAt);
   const signature = createHmac("sha256", key).update(`owner:${payload}`).digest("base64url");
@@ -95,7 +95,7 @@ export function createOwnerSession() {
 
 export function verifyOwnerSession(token: string | undefined) {
   const key = secret();
-  if (!key || !token) return false;
+  if (key.length < 32 || !token) return false;
   const [payload, signature, extra] = token.split(".");
   if (!payload || !signature || extra || !/^\d+$/.test(payload) || Number(payload) < Date.now()) return false;
   const expected = createHmac("sha256", key).update(`owner:${payload}`).digest();
