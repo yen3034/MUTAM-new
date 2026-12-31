@@ -117,6 +117,7 @@ export async function POST(request: NextRequest) {
     if (body?.action === "unlock") {
       const password = typeof body.password === "string" ? body.password : "";
       const expected = process.env.MUTAM_OWNER_PASSWORD || "";
+      if ((process.env.MUTAM_MODIFICATION_SECRET || "").length < 32) return NextResponse.json({ error: "Set MUTAM_MODIFICATION_SECRET to a random value of at least 32 characters." }, { status: 503 });
       if (expected.length < 16) return NextResponse.json({ error: "MUTAM_OWNER_PASSWORD must be at least 16 characters long." }, { status: 503 });
       const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
       const attempt = failedUnlocks.get(address);
