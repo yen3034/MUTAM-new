@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createSign } from "node:crypto";
 import { detectIntent } from "@/lib/core/request-routing";
 import { checkRequestPolicy } from "@/lib/core/policy";
 import {
@@ -31,6 +32,40 @@ async function githubJson(url: string, token: string, init?: RequestInit) {
     throw new Error(message);
   }
   return data;
+}
+
+function base64Url(value: string | Buffer) {
+  return Buffer.from(value).toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+async function getGitHubToken() {
+  const appId = process.env.MUTAM_GITHUB_APP_ID;
+  const installationId = process.env.MUTAM_GITHUB_INSTALLATION_ID;
+  const privateKeyValue = process.env.MUTAM_GITHUB_PRIVATE_KEY;
+  if (appId && installationId && privateKeyValue) {
+    const now = Math.floor(Date.now() / 1000);
+    const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+    const payload = base64Url(JSON.stringify({ iat: now - 30, exp: now + 540, iss: appId }));
+    const unsigned = `${header}.${payload}`;
+    const privateKey = privateKeyValue.replace(/\\n/g, "\n");
+    const signer = createSign("RSA-SHA256");
+    signer.update(unsigned);
+    signer.end();
+    const jwt = `${unsigned}.${signer.sign(privateKey, "base64url")}`;
+    const response = await fetch(`${GITHUB_API}/app/installations/${encodeURIComponent(installationId)}/access_tokens`, {
+      method: "POST",
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${jwt}`, "X-GitHub-Api-Version": "2022-11-28" },
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || typeof data?.token !== "string") {
+      throw new Error(typeof data?.message === "string" ? data.message : `Could not obtain the MUTAM GitHub App installation token (${response.status}).`);
+    }
+    return data.token as string;
+  }
+  const legacyToken = process.env.GITHUB_TOKEN;
+  if (legacyToken) return legacyToken;
+  throw new Error("GitHub App credentials are not configured. Add MUTAM_GITHUB_APP_ID, MUTAM_GITHUB_INSTALLATION_ID and MUTAM_GITHUB_PRIVATE_KEY in Vercel Preview.");
 }
 
 async function readFile(path: string, token: string) {
@@ -120,8 +155,7 @@ export async function POST(request: NextRequest) {
     if (process.env.MUTAM_MODIFICATIONS_ENABLED !== "true") {
       return NextResponse.json({ error: "The Modification Engine is switched off until its settings are configured." }, { status: 503 });
     }
-    const githubToken = process.env.GITHUB_TOKEN;
-    if (!githubToken) return NextResponse.json({ error: "GitHub access is not configured. Add a repository-scoped GITHUB_TOKEN in Vercel." }, { status: 503 });
+    const githubToken = await getGitHubToken();
     if (body?.action === "change") {
       const requestText = typeof body.request === "string" ? body.request.trim() : "";
       if (!requestText || requestText.length > 2_000) return NextResponse.json({ error: "Describe the change in up to 2,000 characters." }, { status: 400 });
