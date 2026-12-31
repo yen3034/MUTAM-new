@@ -3,6 +3,7 @@ import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 type Message = { role: "user" | "assistant"; content: string; imageData?: string };
 type ApiStatus = { providers?: { id: string; configured: boolean }[] };
+type PendingProposal = { approvalToken: string; path: string; newContent: string; summary: string };
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -10,6 +11,8 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<ApiStatus | null>(null);
   const [error, setError] = useState("");
+  const [pendingProposal, setPendingProposal] = useState<PendingProposal | null>(null);
+  const [modificationStatus, setModificationStatus] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -29,8 +32,25 @@ export default function Home() {
     setMessages(next);
     setInput("");
     setError("");
+    setPendingProposal(null);
+    setModificationStatus("");
     setBusy(true);
     try {
+      const looksLikeModification = /\\b(change|update|edit|modify|add|remove|delete|replace|redesign|restyle|make|set)\\b/i.test(value) && /\\b(background|button|microphone|mic|logo|font|colour|color|layout|page|website|interface|component|css|html)\\b/i.test(value);
+      if (looksLikeModification) {
+        const modificationResponse = await fetch("/api/modifications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "propose", request: value })
+        });
+        const modificationData = await modificationResponse.json();
+        if (!modificationResponse.ok) throw new Error(modificationData.error || "MUTAM could not prepare that change.");
+        if (modificationData.isModification) {
+          setMessages([...next, { role: "assistant", content: "I have prepared a change for your review. Nothing has been changed yet." }]);
+          setPendingProposal({ approvalToken: modificationData.approvalToken, path: modificationData.path, newContent: modificationData.newContent, summary: modificationData.summary });
+          return;
+        }
+      }
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -62,6 +82,8 @@ export default function Home() {
   function newChat() {
     setMessages([]);
     setError("");
+    setPendingProposal(null);
+    setModificationStatus("");
     inputRef.current?.focus();
   }
 
@@ -100,6 +122,35 @@ export default function Home() {
             <div ref={bottomRef} />
           </div>
         )}
+        {pendingProposal && (
+          <section className="modification-review" aria-label="Proposed code change">
+            <div className="modification-review-heading">Proposed change</div>
+            <p>{pendingProposal.summary}</p>
+            <div className="modification-file">File: <code>{pendingProposal.path}</code></div>
+            <details>
+              <summary>Preview the replacement code</summary>
+              <pre>{pendingProposal.newContent}</pre>
+            </details>
+            <div className="modification-actions">
+              <button type="button" className="approve-change" disabled={busy} onClick={async () => {
+                setBusy(true); setError(""); setModificationStatus("");
+                try {
+                  const response = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "apply", approvalToken: pendingProposal.approvalToken }) });
+                  const data = await response.json();
+                  if (!response.ok) throw new Error(data.error || "MUTAM could not apply the approved change.");
+                  setPendingProposal(null);
+                  setModificationStatus("The change was committed to a separate branch and a draft pull request was created. It has not been deployed.");
+                  setMessages(current => [...current, { role: "assistant", content: "The approved change is ready for review on GitHub." }]);
+                  if (data.pullRequestUrl) window.open(data.pullRequestUrl, "_blank", "noopener,noreferrer");
+                } catch (err) { setError(err instanceof Error ? err.message : "The change could not be applied."); }
+                finally { setBusy(false); }
+              }}>Approve and prepare GitHub review</button>
+              <button type="button" className="reject-change" onClick={() => { setPendingProposal(null); setModificationStatus("The proposed change was rejected. No repository files were changed."); }}>Reject</button>
+            </div>
+            <small>Approval creates a draft pull request on a separate branch. It does not deploy.</small>
+          </section>
+        )}
+        {modificationStatus && <p className="modification-status">{modificationStatus}</p>}
       </section>
 
       <footer className="composer-area">
