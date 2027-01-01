@@ -198,6 +198,24 @@ export async function GET() {
   return NextResponse.json({ ok: passed, checks });
 }
 
+async function createInstantTheme(requestText: string) {
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_3;
+  if (!apiKey) throw new Error("Gemini is not configured.");
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const prompt = "Create an instant visual theme update for this chat interface: " + requestText + ". Return JSON only: {\"backgroundColor\":\"#RRGGBB\",\"foregroundColor\":\"#RRGGBB\",\"accentColor\":\"#RRGGBB\",\"summary\":\"short description\"}. Choose readable foreground contrast. Preserve sage accent #9ABF8D unless explicitly asked to change it. No CSS, URLs, code or extra fields.";
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 300, responseMimeType: "application/json" } }), cache: "no-store"
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.error?.message || "Gemini could not prepare the instant theme (" + response.status + ").");
+  const raw = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("").trim();
+  if (!raw) throw new Error("Gemini returned an empty theme.");
+  const theme = JSON.parse(raw) as Record<string, unknown>;
+  const validHex = (value: unknown) => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+  if (!validHex(theme.backgroundColor) || !validHex(theme.foregroundColor) || !validHex(theme.accentColor)) throw new Error("The generated theme did not pass colour validation.");
+  return { backgroundColor: theme.backgroundColor, foregroundColor: theme.foregroundColor, accentColor: theme.accentColor, summary: typeof theme.summary === "string" ? theme.summary.slice(0, 160) : "Updated the interface appearance." };
+}
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null);
@@ -210,6 +228,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The Modification Engine is switched off until its settings are configured." }, { status: 503 });
     }
     const githubToken = await getGitHubToken();
+    if (body?.action === "instant") {
+      const requestText = typeof body.request === "string" ? body.request.trim() : "";
+      if (!requestText || requestText.length > 2_000) return NextResponse.json({ error: "Describe the visual change in up to 2,000 characters." }, { status: 400 });
+      const policy = checkRequestPolicy(requestText);
+      if (!policy.allowed) return NextResponse.json({ error: policy.reason, blocked: true, category: policy.category }, { status: 403 });
+      if (isRestoreDefaultRequest(requestText)) return NextResponse.json({ instant: true, reset: true, message: "Restored the original default appearance instantly." });
+      const theme = await createInstantTheme(requestText);
+      return NextResponse.json({ instant: true, theme, message: theme.summary });
+    }
     if (body?.action === "change") {
       const requestText = typeof body.request === "string" ? body.request.trim() : "";
       if (!requestText || requestText.length > 2_000) return NextResponse.json({ error: "Describe the change in up to 2,000 characters." }, { status: 400 });
