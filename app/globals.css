@@ -116,3 +116,62 @@ button { color: inherit; }
 .composer .composer-mic { background: transparent; color: var(--foreground); }
 .composer .composer-mic:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .composer .composer-mic.recording { background: var(--accent); color: #172016; }
+
+
+/* Keep the composer controls anchored and the message field flexible. */
+.composer {
+  width: min(760px, 100%);
+  min-width: 0;
+  gap: 8px;
+  padding: 12px 14px;
+}
+.composer .composer-attach,
+.composer .composer-mic,
+.composer > button[type="submit"] {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  flex: 0 0 36px;
+  margin: 0;
+}
+.composer .composer-input-wrapper {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.composer .composer-input-wrapper textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  line-height: 24px;
+  align-self: center;
+}
+.composer .composer-input-wrapper textarea::placeholder {
+  line-height: 24px;
+}
+@media (max-width: 600px) {
+  .composer-area { padding: 12px 12px 10px; }
+  .composer {
+    gap: 6px;
+    padding: 10px 10px;
+    min-height: 58px;
+  }
+  .composer .composer-attach,
+  .composer .composer-mic,
+  .composer > button[type="submit"] {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    flex-basis: 34px;
+  }
+  .composer .composer-input-wrapper textarea {
+    min-height: 24px;
+    height: 24px;
+    line-height: 24px;
+  }
+}
