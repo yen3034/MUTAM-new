@@ -220,6 +220,7 @@ export default function Home() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
         </button>
         <img className="app-logo" src="/mutam-logo.svg" alt="MUTAM" />
+        <a className="chatgpt-link" href="https://chatgpt.com" target="_blank" rel="noopener noreferrer">ChatGPT</a>
       </header>
 
       <section className="chat-area" aria-label="Conversation">
