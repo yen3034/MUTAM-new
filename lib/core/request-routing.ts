@@ -18,12 +18,16 @@ export function detectIntent(message: string, history: IntentHistoryMessage[] = 
   // "now retro", "steampunk instead", or simply "make it darker" without repeating
   // "change the background" or another technical target on every turn.
   const recent = history.slice(-8);
+  const designContextPattern = /\\b(background|backdrop|theme|appearance|interface|style|vibe|aesthetic|design|visual|retro|steampunk|holographic|futuristic|minimal|cyberpunk|vintage|industrial|brutalist|neon|terminal|jarvis|synthwave|vaporwave|crt|art deco|bauhaus)\\b/i;
   const hasActiveModification = recent.some((item) =>
     item.role === "user" && modificationActionPattern.test(item.content) &&
       modificationTargetPattern.test(item.content)
   );
+  // A bare style name is a valid follow-up when the conversation is already about
+  // changing MUTAM's appearance (e.g. "Jarvis" -> "steampunk" -> "retro").
+  const hasActiveDesignContext = recent.some((item) => designContextPattern.test(item.content));
   const isShortFollowUp = text.split(/\\s+/).length <= 8 && designContinuation.test(text);
-  if (hasActiveModification && isShortFollowUp && !conversationalQuestion.test(text)) {
+  if ((hasActiveModification || hasActiveDesignContext) && isShortFollowUp && !conversationalQuestion.test(text)) {
     return "modification";
   }
   return "conversation";
