@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { detectIntent } from "@/lib/core/request-routing";
+import { detectIntent, isVisualModificationFollowUp } from "@/lib/core/request-routing";
 
 type Message = { role: "user" | "assistant"; content: string; imageData?: string };
 type ChatHistoryItem = { id: string; title: string; messages: Message[]; savedAt: number };
@@ -90,8 +90,9 @@ export default function Home() {
     setError("");
     setBusy(true);
     try {
-      const looksLikeModification = detectIntent(value) === "modification";
-      if (looksLikeModification && (isInstantVisualRequest(value) || isRestoreDefaultRequest(value))) {
+      const looksLikeModification = detectIntent(value, messages) === "modification";
+      const visualModification = isInstantVisualRequest(value) || isVisualModificationFollowUp(value, messages) || isRestoreDefaultRequest(value);
+      if (looksLikeModification && visualModification) {
         const instantResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "instant", request: value }) });
         const instantData = await instantResponse.json();
         if (!instantResponse.ok) throw new Error(instantData.error || "MUTAM could not apply that instant change.");
