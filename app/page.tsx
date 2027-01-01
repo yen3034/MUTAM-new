@@ -5,7 +5,15 @@ import { detectIntent } from "@/lib/core/request-routing";
 type Message = { role: "user" | "assistant"; content: string; imageData?: string };
 type ChatHistoryItem = { id: string; title: string; messages: Message[]; savedAt: number };
 type ApiStatus = { providers?: { id: string; configured: boolean }[] };
-type RuntimeTheme = { backgroundColor: string; foregroundColor: string; accentColor: string };
+type RuntimeTheme = {
+  backgroundColor: string; foregroundColor: string; accentColor: string;
+  mutedColor?: string; surfaceColor?: string; surfaceTextColor?: string; borderColor?: string;
+  userBubbleColor?: string; userBubbleTextColor?: string; assistantTextColor?: string;
+  composerColor?: string; composerTextColor?: string; backgroundSecondaryColor?: string;
+  backgroundMode?: "solid" | "gradient"; surfaceMode?: "solid" | "glass";
+  shadowMode?: "none" | "soft" | "glow"; fontFamily?: "arial" | "modern" | "monospace" | "serif";
+  cornerStyle?: "sharp" | "soft" | "round";
+};
 
 type SpeechRecognitionResultLike = {
   isFinal: boolean;
@@ -209,7 +217,32 @@ export default function Home() {
   }
 
   return (
-    <main className="app-shell" style={runtimeTheme ? ({ "--background": runtimeTheme.backgroundColor, "--foreground": runtimeTheme.foregroundColor, "--accent": runtimeTheme.accentColor, backgroundColor: runtimeTheme.backgroundColor } as React.CSSProperties) : undefined}>
+    <main className="app-shell" style={runtimeTheme ? ({
+        "--background": runtimeTheme.backgroundColor,
+        "--foreground": runtimeTheme.foregroundColor,
+        "--accent": runtimeTheme.accentColor,
+        "--muted": runtimeTheme.mutedColor || "#858585",
+        "--surface": runtimeTheme.surfaceColor || "#FFFFFF",
+        "--surface-text": runtimeTheme.surfaceTextColor || runtimeTheme.foregroundColor,
+        "--border-color": runtimeTheme.borderColor || "#dedede",
+        "--user-bubble": runtimeTheme.userBubbleColor || runtimeTheme.accentColor,
+        "--user-bubble-text": runtimeTheme.userBubbleTextColor || "#172016",
+        "--assistant-text": runtimeTheme.assistantTextColor || runtimeTheme.foregroundColor,
+        "--composer-surface": runtimeTheme.composerColor || runtimeTheme.surfaceColor || "#FFFFFF",
+        "--composer-text": runtimeTheme.composerTextColor || runtimeTheme.foregroundColor,
+        "--background-paint": runtimeTheme.backgroundMode === "gradient"
+          ? "linear-gradient(135deg, " + runtimeTheme.backgroundColor + ", " + (runtimeTheme.backgroundSecondaryColor || runtimeTheme.backgroundColor) + ")"
+          : runtimeTheme.backgroundColor,
+        "--font-choice": runtimeTheme.fontFamily === "modern" ? "Inter, ui-sans-serif, system-ui, sans-serif"
+          : runtimeTheme.fontFamily === "monospace" ? "ui-monospace, SFMono-Regular, Menlo, monospace"
+          : runtimeTheme.fontFamily === "serif" ? "Georgia, 'Times New Roman', serif"
+          : "Arial, Helvetica, sans-serif",
+        "--corner-radius": runtimeTheme.cornerStyle === "sharp" ? "8px" : runtimeTheme.cornerStyle === "round" ? "24px" : "16px",
+        "--surface-shadow": runtimeTheme.shadowMode === "glow"
+          ? "0 0 24px " + runtimeTheme.accentColor + "55"
+          : runtimeTheme.shadowMode === "soft" ? "0 4px 24px rgba(0,0,0,.10)" : "none",
+        background: "var(--background-paint)"
+      } as React.CSSProperties) : undefined}>
       {menuOpen && (
         <div className="menu-backdrop" onClick={() => setMenuOpen(false)}>
           <aside className="side-menu" onClick={event => event.stopPropagation()} aria-label="Main menu">
