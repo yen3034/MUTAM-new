@@ -94,28 +94,46 @@ export default function Home() {
   function isInstantVisualRequest(value: string) { return /\b(background|backdrop|theme|colour|color|appearance|look|feel|interface|style|vibe|aesthetic|design|visual|font|typography|gradient|glass|glow|shadow|panel|surface)\b/i.test(value); }
 
   function handleFileSelect(e: ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    Array.from(files).forEach(file => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remainingSlots = Math.max(0, 5 - attachments.length);
+    if (remainingSlots === 0) {
+      setError("You can attach up to 5 files to one message.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    files.slice(0, remainingSlots).forEach(file => {
+      if (file.size > 8 * 1024 * 1024) {
+        setError(`${file.name} is too large. The limit is 8 MB per file.`);
+        return;
+      }
+      const extension = file.name.split(".").pop()?.toLowerCase() || "";
+      const inferredTypes: Record<string, string> = {
+        txt: "text/plain", md: "text/markdown", csv: "text/csv", json: "application/json",
+        js: "text/plain", ts: "text/plain", html: "text/html", css: "text/css",
+        pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif"
+      };
+      const type = file.type && file.type !== "application/octet-stream" ? file.type : (inferredTypes[extension] || "");
+      const supported = type.startsWith("image/") || type === "application/pdf" || type.startsWith("text/") || type === "application/json";
+      if (!supported) {
+        setError(`${file.name} is not supported. Attach an image, PDF, or text document.`);
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
-        const result = reader.result as string;
-        setAttachments(prev => [...prev, {
-          name: file.name,
-          type: file.type || "application/octet-stream",
-          size: file.size,
-          content: result
+        const result = reader.result;
+        if (typeof result !== "string") {
+          setError(`Could not read file: ${file.name}`);
+          return;
+        }
+        setAttachments(prev => prev.length >= 5 ? prev : [...prev, {
+          name: file.name, type, size: file.size, content: result
         }]);
       };
-      reader.onerror = () => {
-        setError(`Could not read file: ${file.name}`);
-      };
-      if (file.type.startsWith("image/") || file.type === "application/pdf" || file.type.includes("text") || file.name.match(/\.(txt|md|csv|json|js|ts|html|css|pdf|png|jpg|jpeg|webp)$/i)) {
-        reader.readAsDataURL(file);
-      } else {
-        reader.readAsDataURL(file);
-      }
+      reader.onerror = () => setError(`Could not read file: ${file.name}`);
+      reader.readAsDataURL(file);
     });
+    if (files.length > remainingSlots) setError("You can attach up to 5 files to one message.");
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
@@ -424,7 +442,7 @@ export default function Home() {
               aria-label="Message MUTAM"
             />
           </div>
-          <button type="button" className={`composer-mic ${recording ? "recording" : ""}`} onClick={toggleRecording} aria-label="Voice input" title="Speech to text">
+          <button type="button" className={`composer-mic ${recording ? "recording" : ""}`} onClick={toggleRecording} aria-label="Voice input" aria-pressed={recording} title="Speech to text">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
               <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
