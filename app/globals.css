@@ -110,3 +110,9 @@ button { color: inherit; }
 .menu-toggle { color: var(--foreground); }
 .composer-mic { color: var(--foreground); }
 .composer-mic.recording { background: var(--accent); }
+
+.composer .composer-attach { background: transparent; color: var(--foreground); }
+.composer .composer-attach:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.composer .composer-mic { background: transparent; color: var(--foreground); }
+.composer .composer-mic:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.composer .composer-mic.recording { background: var(--accent); color: #172016; }
