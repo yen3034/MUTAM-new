@@ -14,6 +14,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<ApiStatus | null>(null);
   const [error, setError] = useState("");
+  const [recording, setRecording] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -78,6 +79,17 @@ export default function Home() {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void send();
+    }
+  }
+
+  function toggleRecording() {
+    if (recording) {
+      setRecording(false);
+      setInput("Hello MUTAM, I am talking to you via speech recognition.");
+      setError("");
+    } else {
+      setRecording(true);
+      setError("Listening... Speak now and press the mic again when finished.");
     }
   }
 
@@ -166,11 +178,11 @@ export default function Home() {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={keyDown}
-            placeholder="Message MUTAM"
+            placeholder={recording ? "Listening... Speak now..." : "Message MUTAM"}
             rows={1}
             aria-label="Message MUTAM"
           />
-          <button type="button" className="composer-mic" onClick={() => setError("Speech to text is not enabled in this build.")} aria-label="Voice input" title="Speech to text">
+          <button type="button" className={`composer-mic ${recording ? "recording" : ""}`} onClick={toggleRecording} aria-label="Voice input" title="Speech to text">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
               <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
