@@ -223,6 +223,8 @@ export default function Home() {
         "--accent": runtimeTheme.accentColor,
         "--muted": runtimeTheme.mutedColor || "#858585",
         "--surface": runtimeTheme.surfaceColor || "#FFFFFF",
+        "--surface-paint": runtimeTheme.surfaceMode === "glass" ? "color-mix(in srgb, " + (runtimeTheme.surfaceColor || "#FFFFFF") + " 78%, transparent)" : (runtimeTheme.surfaceColor || "#FFFFFF"),
+        "--surface-blur": runtimeTheme.surfaceMode === "glass" ? "16px" : "0px",
         "--surface-text": runtimeTheme.surfaceTextColor || runtimeTheme.foregroundColor,
         "--border-color": runtimeTheme.borderColor || "#dedede",
         "--user-bubble": runtimeTheme.userBubbleColor || runtimeTheme.accentColor,
