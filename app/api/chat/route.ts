@@ -33,13 +33,45 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Send between 1 and 40 messages." }, { status: 400 });
     }
 
+    let totalAttachmentBytes = 0;
     const messages: ChatMessage[] = body.messages.map((item: unknown) => {
-      const m = item as { role?: unknown; content?: unknown };
+      const m = item as { role?: unknown; content?: unknown; attachments?: unknown };
       if ((m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string" || m.content.length > 12000) {
         throw new Error("A message has an invalid format or is too long.");
       }
-      return { role: m.role, content: m.content.trim() };
-    }).filter((m: ChatMessage) => m.content.length > 0);
+      const attachments = Array.isArray(m.attachments) ? m.attachments.map((raw: unknown) => {
+        const file = raw as { name?: unknown; type?: unknown; size?: unknown; content?: unknown };
+        if (m.role !== "user" || typeof file.name !== "string" || typeof file.type !== "string" || typeof file.content !== "string") {
+          throw new Error("An attachment has an invalid format.");
+        }
+        const match = file.content.match(/^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/);
+        if (!match) throw new Error(`MUTAM could not read ${file.name}. Please attach it again.`);
+        const mimeType = match[1].toLowerCase();
+        const allowed = /^image\/(png|jpeg|webp|gif)$/.test(mimeType) || mimeType === "application/pdf" ||
+          /^text\//.test(mimeType) || ["application/json", "application/javascript", "text/csv"].includes(mimeType);
+        if (!allowed) throw new Error(`${file.name} is not a supported file type. Use an image, PDF, or text-based document.`);
+        const bytes = Buffer.from(match[2], "base64");
+        if (bytes.length > 8 * 1024 * 1024) throw new Error(`${file.name} is too large. The limit is 8 MB per file.`);
+        totalAttachmentBytes += bytes.length;
+        if (totalAttachmentBytes > 12 * 1024 * 1024) throw new Error("Attachments exceed the 12 MB total limit.");
+        return {
+          name: file.name,
+          type: mimeType,
+          size: bytes.length,
+          content: file.content,
+        };
+      }) : [];
+      let content = m.content.trim();
+      const modelAttachments = attachments.filter(file => file.type.startsWith("image/") || file.type === "application/pdf");
+      for (const file of attachments) {
+        if (file.type.startsWith("text/") || ["application/json", "application/javascript"].includes(file.type)) {
+          const encoded = file.content.split(",")[1] || "";
+          const extracted = Buffer.from(encoded, "base64").toString("utf8");
+          content += `\n\n--- Attached file: ${file.name} ---\n${extracted.slice(0, 100000)}\n--- End of file ---`;
+        }
+      }
+      return { role: m.role, content, ...(modelAttachments.length ? { attachments: modelAttachments } : {}) };
+    }).filter((m: ChatMessage) => m.content.length > 0 || Boolean(m.attachments?.length));
 
     const latest = messages[messages.length - 1];
     if (!latest || latest.role !== "user") {
