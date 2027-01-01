@@ -8,10 +8,11 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; background: var(--background); color: var(--foreground); font-family: var(--font); }
+body { background-image: linear-gradient(rgba(6, 26, 14, .48), rgba(6, 26, 14, .68)), url("https://images.unsplash.com/photo-1530405709306-d0f5b656d5b9?auto=format&fit=crop&w=2200&q=85"); background-position: center; background-size: cover; background-attachment: fixed; }
 body { min-height: 100dvh; }
 button, textarea { font: inherit; }
 button { color: inherit; }
-.app-shell { min-height: 100dvh; display: flex; flex-direction: column; background: var(--background); }
+.app-shell { min-height: 100dvh; display: flex; flex-direction: column; background: transparent; }
 .app-header { height: 64px; flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--border); box-shadow: 0 0 15px rgba(34, 197, 94, 0.2); }
 .app-logo { display: block; width: 108px; height: auto; filter: drop-shadow(0 0 8px var(--accent)); }
 .menu-toggle { width: 36px; height: 36px; flex: none; display: grid; place-items: center; padding: 7px; border: 1px solid var(--border); border-radius: 9px; background: rgba(34, 197, 94, 0.1); color: var(--accent); cursor: pointer; }
@@ -86,3 +87,5 @@ button { color: inherit; }
 .owner-access-input { display: block; width: 100%; min-height: 40px; margin: 10px 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: rgba(6, 26, 14, 0.9); color: var(--foreground); font-size: 14px; outline: none; }
 .owner-access-input:focus { border-color: var(--accent); box-shadow: 0 0 10px rgba(34, 197, 94, 0.3); }
 .modification-status a { color: var(--accent); text-decoration: underline; }
+.chatgpt-link { margin-left: auto; padding: 8px 13px; border: 1px solid var(--border); border-radius: 999px; color: var(--foreground); background: rgba(8, 36, 19, .72); font-size: 13px; text-decoration: none; }
+.chatgpt-link:hover { border-color: var(--accent); background: rgba(34, 197, 94, .18); }
