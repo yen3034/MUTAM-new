@@ -93,3 +93,20 @@ button { color: inherit; }
 .composer-mic.recording { background: #9ABF8D; color: #172016; }
 .chatgpt-link { margin-left: auto; padding: 8px 13px; border: 1px solid #dedede; border-radius: 999px; color: #242424; background: #fff; font-size: 13px; text-decoration: none; }
 .chatgpt-link:hover { border-color: #9ABF8D; }
+/* Runtime design tokens: generated themes can restyle the full interface without changing source code. */
+.app-shell { background: var(--background-paint, var(--background)); color: var(--foreground); font-family: var(--font-choice, var(--font)); }
+.app-header, .chat-area, .welcome, .messages, .composer-area { font-family: var(--font-choice, var(--font)); }
+.welcome h1, .message.assistant .message-text { color: var(--assistant-text, var(--foreground)); }
+.welcome p, .disclaimer { color: var(--muted, #858585); }
+.message.user .message-text { background: var(--user-bubble, var(--accent)); color: var(--user-bubble-text, #172016); border-radius: var(--corner-radius, 20px); }
+.message.assistant .message-text { color: var(--assistant-text, var(--foreground)); }
+.composer { background: var(--composer-surface, var(--surface, #fff)); border-color: var(--border-color, #dedede); border-radius: var(--corner-radius, 22px); box-shadow: var(--surface-shadow, 0 2px 12px rgba(0,0,0,.045)); }
+.composer textarea { color: var(--composer-text, var(--foreground)); }
+.composer:focus-within { border-color: var(--accent); }
+.composer button { background: var(--accent); }
+.side-menu { background: var(--surface, #fff); color: var(--surface-text, var(--foreground)); border-right: 1px solid var(--border-color, #dedede); box-shadow: var(--surface-shadow, 8px 0 28px rgba(0,0,0,.12)); }
+.menu-new-chat, .chatgpt-link { background: var(--surface, #fff); color: var(--surface-text, var(--foreground)); border-color: var(--border-color, #dedede); }
+.menu-history-item { color: var(--surface-text, var(--foreground)); }
+.menu-toggle { color: var(--foreground); }
+.composer-mic { color: var(--foreground); }
+.composer-mic.recording { background: var(--accent); }
