@@ -108,8 +108,8 @@ ${page.content}
 CURRENT app/globals.css:
 ${styles.content}`;
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("Gemini is not configured. Add GEMINI_API_KEY in Vercel.");
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_3;
+  if (!apiKey) throw new Error("Gemini is not configured. Add GEMINI_API_KEY or GEMINI_API_3 in Vercel Preview.");
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
@@ -152,7 +152,7 @@ export async function GET() {
   }
   const checks: Record<string, unknown> = {
     modificationEnabled: process.env.MUTAM_MODIFICATIONS_ENABLED === "true",
-    geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
+    geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY || process.env.GEMINI_API_3),
     githubAppConfigured: Boolean(process.env.MUTAM_GITHUB_APP_ID && process.env.MUTAM_GITHUB_INSTALLATION_ID && process.env.MUTAM_GITHUB_PRIVATE_KEY),
     model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"
   };
@@ -164,8 +164,8 @@ export async function GET() {
     checks.github = { ok: false, error: error instanceof Error ? error.message : "GitHub diagnostic failed." };
   }
   try {
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) throw new Error("GEMINI_API_KEY is missing.");
+    const key = process.env.GEMINI_API_KEY || process.env.GEMINI_API_3;
+    if (!key) throw new Error("GEMINI_API_KEY and GEMINI_API_3 are both missing.");
     const model = String(checks.model);
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
