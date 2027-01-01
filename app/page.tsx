@@ -79,7 +79,7 @@ export default function Home() {
   const configured = status?.providers?.some(p => p.configured) ?? false;
 
   function isRestoreDefaultRequest(value: string) { return /\b(?:original|default)\b/i.test(value) && /\b(?:back|restore|reset|revert|return|change|switch|set)\b/i.test(value); }
-  function isInstantVisualRequest(value: string) { return /\b(background|backdrop|theme|colour|color|appearance|look|interface)\b/i.test(value); }
+  function isInstantVisualRequest(value: string) { return /\b(background|backdrop|theme|colour|color|appearance|look|feel|interface|style|vibe|aesthetic|design|visual|font|typography|gradient|glass|glow|shadow|panel|surface)\b/i.test(value); }
 
   async function send(text = input) {
     const value = text.trim();
