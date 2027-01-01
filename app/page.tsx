@@ -1,6 +1,6 @@
 "use client";
 import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { detectIntent, isVisualModificationFollowUp } from " বন্ধুরা/core/request-routing";
+import { detectIntent, isVisualModificationFollowUp } from "@/lib/core/request-routing";
 
 // Fallback definition for routing if path has typo
 function safeDetectIntent(value: string, messages: { role: "user" | "assistant"; content: string }[]) {
