@@ -100,12 +100,12 @@ button { color: inherit; }
 .welcome p, .disclaimer { color: var(--muted, #858585); }
 .message.user .message-text { background: var(--user-bubble, var(--accent)); color: var(--user-bubble-text, #172016); border-radius: var(--corner-radius, 20px); }
 .message.assistant .message-text { color: var(--assistant-text, var(--foreground)); }
-.composer { background: var(--composer-surface, var(--surface, #fff)); border-color: var(--border-color, #dedede); border-radius: var(--corner-radius, 22px); box-shadow: var(--surface-shadow, 0 2px 12px rgba(0,0,0,.045)); }
+.composer { background: var(--composer-surface, var(--surface-paint, var(--surface, #fff))); backdrop-filter: blur(var(--surface-blur, 0px)); border-color: var(--border-color, #dedede); border-radius: var(--corner-radius, 22px); box-shadow: var(--surface-shadow, 0 2px 12px rgba(0,0,0,.045)); }
 .composer textarea { color: var(--composer-text, var(--foreground)); }
 .composer:focus-within { border-color: var(--accent); }
 .composer button { background: var(--accent); }
-.side-menu { background: var(--surface, #fff); color: var(--surface-text, var(--foreground)); border-right: 1px solid var(--border-color, #dedede); box-shadow: var(--surface-shadow, 8px 0 28px rgba(0,0,0,.12)); }
-.menu-new-chat, .chatgpt-link { background: var(--surface, #fff); color: var(--surface-text, var(--foreground)); border-color: var(--border-color, #dedede); }
+.side-menu { background: var(--surface-paint, var(--surface, #fff)); backdrop-filter: blur(var(--surface-blur, 0px)); color: var(--surface-text, var(--foreground)); border-right: 1px solid var(--border-color, #dedede); box-shadow: var(--surface-shadow, 8px 0 28px rgba(0,0,0,.12)); }
+.menu-new-chat, .chatgpt-link { background: var(--surface-paint, var(--surface, #fff)); backdrop-filter: blur(var(--surface-blur, 0px)); color: var(--surface-text, var(--foreground)); border-color: var(--border-color, #dedede); }
 .menu-history-item { color: var(--surface-text, var(--foreground)); }
 .menu-toggle { color: var(--foreground); }
 .composer-mic { color: var(--foreground); }
