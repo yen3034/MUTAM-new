@@ -1,16 +1,20 @@
 import type { ChatMessage, ModelProvider, ModelReply } from "../types";
 
+function getGeminiApiKey() {
+  return process.env.GEMINI_API_KEY || process.env.GEMINI_API_3;
+}
+
 export const geminiProvider: ModelProvider = {
   id: "google-gemini",
 
   isConfigured() {
-    return Boolean(process.env.GEMINI_API_KEY);
+    return Boolean(getGeminiApiKey());
   },
 
   async generate(messages: ChatMessage[], systemPrompt: string): Promise<ModelReply> {
-    const key = process.env.GEMINI_API_KEY;
+    const key = getGeminiApiKey();
     if (!key) {
-      throw new Error("Gemini is not configured. Add GEMINI_API_KEY in Vercel environment variables.");
+      throw new Error("Gemini is not configured. Add GEMINI_API_KEY or GEMINI_API_3 in Vercel environment variables.");
     }
 
     // Keep the requested model explicit; do not silently fall back to Gemini 2.5.
