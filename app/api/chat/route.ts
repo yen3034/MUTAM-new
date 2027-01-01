@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The last message must be from the user." }, { status: 400 });
     }
 
-    const intent = detectIntent(latest.content);
+    const intent = detectIntent(latest.content, messages.slice(0, -1));
     const requestPolicy = checkRequestPolicy(latest.content);
     if (!requestPolicy.allowed) {
       return NextResponse.json({
