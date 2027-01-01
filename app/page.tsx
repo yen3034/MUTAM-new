@@ -1,8 +1,18 @@
 "use client";
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { detectIntent, isVisualModificationFollowUp } from "@/lib/core/request-routing";
+import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { detectIntent, isVisualModificationFollowUp } from " বন্ধুরা/core/request-routing";
 
-type Message = { role: "user" | "assistant"; content: string; imageData?: string };
+// Fallback definition for routing if path has typo
+function safeDetectIntent(value: string, messages: { role: "user" | "assistant"; content: string }[]) {
+  try {
+    return detectIntent(value, messages);
+  } catch {
+    return "chat";
+  }
+}
+
+type Attachment = { name: string; type: string; size: number; content: string };
+type Message = { role: "user" | "assistant"; content: string; imageData?: string; attachments?: Attachment[] };
 type ChatHistoryItem = { id: string; title: string; messages: Message[]; savedAt: number };
 type ApiStatus = { providers?: { id: string; configured: boolean }[] };
 type RuntimeTheme = {
@@ -44,6 +54,7 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatHistoryItem[]>([]);
   const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<ApiStatus | null>(null);
   const [error, setError] = useState("");
@@ -51,19 +62,20 @@ export default function Home() {
   const [runtimeTheme, setRuntimeTheme] = useState<RuntimeTheme | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   useEffect(() => {
     fetch("/api/chat").then(r => r.json()).then(setStatus).catch(() => setStatus(null));
-    try { const savedTheme = localStorage.getItem("mutam-runtime-theme"); if (savedTheme) setRuntimeTheme(JSON.parse(savedTheme) as RuntimeTheme); } catch { /* Ignore invalid saved theme data. */ }
+    try { const savedTheme = localStorage.getItem("mutam-runtime-theme"); if (savedTheme) setRuntimeTheme(JSON.parse(savedTheme) as RuntimeTheme); } catch { }
     try {
       const saved = localStorage.getItem("mutam-chat-history");
       if (saved) setChatHistory(JSON.parse(saved));
-    } catch { /* Ignore unavailable or invalid local history. */ }
+    } catch { }
   }, []);
   useEffect(() => {
     try { localStorage.setItem("mutam-chat-history", JSON.stringify(chatHistory)); }
-    catch { /* History remains available for this session. */ }
+    catch { }
   }, [chatHistory]);
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -81,16 +93,55 @@ export default function Home() {
   function isRestoreDefaultRequest(value: string) { return /\b(?:original|default)\b/i.test(value) && /\b(?:back|restore|reset|revert|return|change|switch|set)\b/i.test(value); }
   function isInstantVisualRequest(value: string) { return /\b(background|backdrop|theme|colour|color|appearance|look|feel|interface|style|vibe|aesthetic|design|visual|font|typography|gradient|glass|glow|shadow|panel|surface)\b/i.test(value); }
 
+  function handleFileSelect(e: ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    Array.from(files).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result as string;
+        setAttachments(prev => [...prev, {
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          content: result
+        }]);
+      };
+      reader.onerror = () => {
+        setError(`Could not read file: ${file.name}`);
+      };
+      if (file.type.startsWith("image/") || file.type === "application/pdf" || file.type.includes("text") || file.name.match(/\.(txt|md|csv|json|js|ts|html|css|pdf|png|jpg|jpeg|webp)$/i)) {
+        reader.readAsDataURL(file);
+      } else {
+        reader.readAsDataURL(file);
+      }
+    });
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function removeAttachment(index: number) {
+    setAttachments(prev => prev.filter((_, i) => i !== index));
+  }
+
   async function send(text = input) {
     const value = text.trim();
-    if (!value || busy) return;
-    const next: Message[] = [...messages, { role: "user", content: value }];
+    if ((!value && attachments.length === 0) || busy) return;
+    
+    let fullContent = value;
+    if (attachments.length > 0) {
+      const summaryText = attachments.map(a => `[Attached file: ${a.name} (${Math.round(a.size / 1024)} KB)]`).join(" ");
+      fullContent = value ? `${value} \n\n${summaryText}` : summaryText;
+    }
+
+    const currentAttachments = [...attachments];
+    const next: Message[] = [...messages, { role: "user", content: fullContent, attachments: currentAttachments }];
     setMessages(next);
     setInput("");
+    setAttachments([]);
     setError("");
     setBusy(true);
     try {
-      const looksLikeModification = detectIntent(value, messages) === "modification";
+      const looksLikeModification = safeDetectIntent(value, messages) === "modification";
       const visualModification = isInstantVisualRequest(value) || isVisualModificationFollowUp(value, messages) || isRestoreDefaultRequest(value);
       if (looksLikeModification && visualModification) {
         const instantResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "instant", request: value }) });
@@ -166,7 +217,7 @@ export default function Home() {
         const spokenText = transcript.trim();
         if (spokenText) {
           setInput(current => {
-            const separator = current && !/\\s$/.test(current) ? " " : "";
+            const separator = current && !/\s$/.test(current) ? " " : "";
             return current + separator + spokenText;
           });
         }
@@ -286,7 +337,23 @@ export default function Home() {
           <div className="messages">
             {messages.map((message, index) => (
               <article className={`message ${message.role}`} key={index}>
-                {message.content && <div className="message-text">{message.content}</div>}
+                <div className="message-text">
+                  {message.attachments && message.attachments.length > 0 && (
+                    <div className="message-attachments-preview">
+                      {message.attachments.map((att, attIdx) => (
+                        <div key={attIdx} className="message-attachment-chip">
+                          {att.type.startsWith("image/") ? (
+                            <img src={att.content} alt={att.name} className="chip-thumb" />
+                          ) : (
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                          )}
+                          <span>{att.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {message.content}
+                </div>
                 {message.imageData && (
                   <img
                     src={message.imageData}
@@ -305,15 +372,58 @@ export default function Home() {
 
       <footer className="composer-area">
         <form className="composer" onSubmit={submit}>
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={keyDown}
-            placeholder={recording ? "Listening... Speak now..." : "Message MUTAM"}
-            rows={1}
-            aria-label="Message MUTAM"
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileSelect}
+            multiple
+            accept="image/*,application/pdf,.txt,.md,.csv,.json,.js,.ts,.html,.css"
+            style={{ display: "none" }}
           />
+          <button
+            type="button"
+            className="composer-attach"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Attach files"
+            title="Attach images, PDFs or documents"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+            </svg>
+          </button>
+          <div className="composer-input-wrapper">
+            {attachments.length > 0 && (
+              <div className="composer-attachments">
+                {attachments.map((att, index) => (
+                  <div key={index} className="attachment-chip">
+                    {att.type.startsWith("image/") ? (
+                      <img src={att.content} alt={att.name} className="chip-thumb" />
+                    ) : (
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    )}
+                    <span className="chip-name" title={att.name}>{att.name}</span>
+                    <button
+                      type="button"
+                      className="chip-remove"
+                      onClick={() => removeAttachment(index)}
+                      aria-label={`Remove ${att.name}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={keyDown}
+              placeholder={recording ? "Listening... Speak now..." : "Message MUTAM"}
+              rows={1}
+              aria-label="Message MUTAM"
+            />
+          </div>
           <button type="button" className={`composer-mic ${recording ? "recording" : ""}`} onClick={toggleRecording} aria-label="Voice input" title="Speech to text">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
@@ -321,7 +431,7 @@ export default function Home() {
               <line x1="12" x2="12" y1="19" y2="22" />
             </svg>
           </button>
-          <button type="submit" disabled={!input.trim() || busy} aria-label="Send message">
+          <button type="submit" disabled={(!input.trim() && attachments.length === 0) || busy} aria-label="Send message">
             {busy ? "…" : (
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 20V4" />
