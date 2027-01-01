@@ -6,6 +6,30 @@ type Message = { role: "user" | "assistant"; content: string; imageData?: string
 type ChatHistoryItem = { id: string; title: string; messages: Message[]; savedAt: number };
 type ApiStatus = { providers?: { id: string; configured: boolean }[] };
 
+type SpeechRecognitionResultLike = {
+  isFinal: boolean;
+  [index: number]: { transcript: string };
+};
+type SpeechRecognitionEventLike = {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+};
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+type SpeechRecognitionWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionLike;
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+};
+
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -17,6 +41,7 @@ export default function Home() {
   const [recording, setRecording] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   useEffect(() => {
     fetch("/api/chat").then(r => r.json()).then(setStatus).catch(() => setStatus(null));
@@ -32,6 +57,13 @@ export default function Home() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
+    };
+  }, []);
 
   const configured = status?.providers?.some(p => p.configured) ?? false;
 
@@ -84,12 +116,58 @@ export default function Home() {
 
   function toggleRecording() {
     if (recording) {
-      setRecording(false);
-      setInput("Hello MUTAM, I am talking to you via speech recognition.");
-      setError("");
-    } else {
+      recognitionRef.current?.stop();
+      return;
+    }
+
+    const speechWindow = window as SpeechRecognitionWindow;
+    const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!Recognition) {
+      setError("Speech recognition is not supported by this browser. Try the latest Chrome on Android or desktop.");
+      return;
+    }
+
+    try {
+      const recognition = new Recognition();
+      recognition.lang = navigator.language || "en-GB";
+      recognition.interimResults = false;
+      recognition.continuous = true;
+      recognition.onresult = event => {
+        let transcript = "";
+        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          if (result.isFinal) transcript += result[0].transcript;
+        }
+        const spokenText = transcript.trim();
+        if (spokenText) {
+          setInput(current => {
+            const separator = current && !/\\s$/.test(current) ? " " : "";
+            return current + separator + spokenText;
+          });
+        }
+      };
+      recognition.onerror = event => {
+        setRecording(false);
+        const messages: Record<string, string> = {
+          "not-allowed": "Microphone permission was denied. Allow microphone access in your browser settings.",
+          "audio-capture": "No working microphone was found.",
+          "no-speech": "No speech was detected. Try again.",
+          network: "Speech recognition needs a network connection. Check your connection and try again."
+        };
+        setError(messages[event.error] || `Speech recognition error: ${event.error}.`);
+      };
+      recognition.onend = () => {
+        setRecording(false);
+        recognitionRef.current = null;
+      };
+      recognitionRef.current = recognition;
+      setError("Listening… Speak clearly. Tap the microphone again to stop.");
+      recognition.start();
       setRecording(true);
-      setError("Listening... Speak now and press the mic again when finished.");
+    } catch {
+      recognitionRef.current = null;
+      setRecording(false);
+      setError("MUTAM could not start the microphone. Check browser microphone permissions and try again.");
     }
   }
 
