@@ -26,6 +26,23 @@ export function checkGeneratedCode(content: string, baseline = ""): string | nul
     }
   }
 
+  // Generated edits must never rewrite, corrupt, or invent module imports.
+  // This prevents accidental translated words or malformed paths from reaching a deployment.
+  const importSpecifiers = (source: string) => {
+    const values: string[] = [];
+    const pattern = /^\s*import\s+(?:type\s+)?(?:[\s\S]*?\s+from\s*)?["']([^"'\r\n]+)["']\s*;?\s*$/gm;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(source)) !== null) values.push(match[1]);
+    return values;
+  };
+  const originalImports = importSpecifiers(baseline);
+  const proposedImports = importSpecifiers(content);
+  if (proposedImports.some(value => /[^\x20-\x7E]/.test(value))) {
+    return "The proposed code contains an invalid non-English module path. Existing imports must remain unchanged.";
+  }
+  if (JSON.stringify(proposedImports) !== JSON.stringify(originalImports)) {
+    return "The proposed change altered the file's imports. MUTAM blocked it to prevent broken module paths or unsupported dependencies.";
+  }
   const urls = content.match(/https?:\/\/[^\s"'<>]+/gi) ?? [];
   for (const rawUrl of urls) {
     try {
