@@ -17,12 +17,24 @@ export const geminiProvider: ModelProvider = {
       throw new Error("Gemini is not configured. Add GEMINI_API_KEY or GEMINI_API_3 in Vercel environment variables.");
     }
 
-    // Keep the requested model explicit; do not silently fall back to Gemini 2.5.
     const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-    const contents = messages.slice(-24).map((message) => ({
-      role: message.role === "assistant" ? "model" : "user",
-      parts: [{ text: message.content }],
-    }));
+    const contents = messages.slice(-24).map((message) => {
+      const parts: Array<Record<string, unknown>> = [{ text: message.content }];
+      for (const attachment of message.attachments || []) {
+        const match = attachment.content.match(/^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/);
+        if (!match) continue;
+        parts.push({
+          inline_data: {
+            mime_type: match[1],
+            data: match[2],
+          },
+        });
+      }
+      return {
+        role: message.role === "assistant" ? "model" : "user",
+        parts,
+      };
+    });
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
