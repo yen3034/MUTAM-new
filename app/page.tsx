@@ -70,6 +70,7 @@ export default function Home() {
 
   const configured = status?.providers?.some(p => p.configured) ?? false;
 
+  function isRestoreDefaultRequest(value: string) { return /\b(?:original|default)\b/i.test(value) && /\b(?:back|restore|reset|revert|return|change|switch|set)\b/i.test(value); }
   function isInstantVisualRequest(value: string) { return /\b(background|backdrop|theme|colour|color|appearance|look|interface)\b/i.test(value); }
 
   async function send(text = input) {
@@ -82,11 +83,17 @@ export default function Home() {
     setBusy(true);
     try {
       const looksLikeModification = detectIntent(value) === "modification";
-      if (looksLikeModification && isInstantVisualRequest(value)) {
+      if (looksLikeModification && (isInstantVisualRequest(value) || isRestoreDefaultRequest(value))) {
         const instantResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "instant", request: value }) });
         const instantData = await instantResponse.json();
         if (!instantResponse.ok) throw new Error(instantData.error || "MUTAM could not apply that instant change.");
-        if (instantData.reset) { setRuntimeTheme(null); localStorage.removeItem("mutam-runtime-theme"); setMessages([...next, { role: "assistant", content: instantData.message }]); return; }
+        if (instantData.reset) {
+          const originalTheme: RuntimeTheme = { backgroundColor: "#F7F4EA", foregroundColor: "#242424", accentColor: "#9ABF8D" };
+          setRuntimeTheme(originalTheme);
+          localStorage.setItem("mutam-runtime-theme", JSON.stringify(originalTheme));
+          setMessages([...next, { role: "assistant", content: instantData.message || "Restored the original default appearance." }]);
+          return;
+        }
         if (instantData.theme) { const nextTheme = instantData.theme as RuntimeTheme; setRuntimeTheme(nextTheme); localStorage.setItem("mutam-runtime-theme", JSON.stringify(nextTheme)); setMessages([...next, { role: "assistant", content: instantData.message || "Applied instantly." }]); return; }
       }
       if (looksLikeModification) {
