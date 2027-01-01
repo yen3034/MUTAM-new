@@ -5,6 +5,7 @@ import { detectIntent } from "@/lib/core/request-routing";
 type Message = { role: "user" | "assistant"; content: string; imageData?: string };
 type ChatHistoryItem = { id: string; title: string; messages: Message[]; savedAt: number };
 type ApiStatus = { providers?: { id: string; configured: boolean }[] };
+type RuntimeTheme = { backgroundColor: string; foregroundColor: string; accentColor: string };
 
 type SpeechRecognitionResultLike = {
   isFinal: boolean;
@@ -39,12 +40,14 @@ export default function Home() {
   const [status, setStatus] = useState<ApiStatus | null>(null);
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
+  const [runtimeTheme, setRuntimeTheme] = useState<RuntimeTheme | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   useEffect(() => {
     fetch("/api/chat").then(r => r.json()).then(setStatus).catch(() => setStatus(null));
+    try { const savedTheme = localStorage.getItem("mutam-runtime-theme"); if (savedTheme) setRuntimeTheme(JSON.parse(savedTheme) as RuntimeTheme); } catch { /* Ignore invalid saved theme data. */ }
     try {
       const saved = localStorage.getItem("mutam-chat-history");
       if (saved) setChatHistory(JSON.parse(saved));
@@ -67,6 +70,8 @@ export default function Home() {
 
   const configured = status?.providers?.some(p => p.configured) ?? false;
 
+  function isInstantVisualRequest(value: string) { return /\b(background|backdrop|theme|colour|color|appearance|look|interface)\b/i.test(value); }
+
   async function send(text = input) {
     const value = text.trim();
     if (!value || busy) return;
@@ -77,14 +82,18 @@ export default function Home() {
     setBusy(true);
     try {
       const looksLikeModification = detectIntent(value) === "modification";
+      if (looksLikeModification && isInstantVisualRequest(value)) {
+        const instantResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "instant", request: value }) });
+        const instantData = await instantResponse.json();
+        if (!instantResponse.ok) throw new Error(instantData.error || "MUTAM could not apply that instant change.");
+        if (instantData.reset) { setRuntimeTheme(null); localStorage.removeItem("mutam-runtime-theme"); setMessages([...next, { role: "assistant", content: instantData.message }]); return; }
+        if (instantData.theme) { const nextTheme = instantData.theme as RuntimeTheme; setRuntimeTheme(nextTheme); localStorage.setItem("mutam-runtime-theme", JSON.stringify(nextTheme)); setMessages([...next, { role: "assistant", content: instantData.message || "Applied instantly." }]); return; }
+      }
       if (looksLikeModification) {
         const modificationResponse = await fetch("/api/modifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "change", request: value }) });
         const modificationData = await modificationResponse.json();
         if (!modificationResponse.ok) throw new Error(modificationData.error || "MUTAM could not make that change.");
-        if (modificationData.changed) {
-          setMessages([...next, { role: "assistant", content: modificationData.message || "Done. The update is deploying now." }]);
-          return;
-        }
+        if (modificationData.changed) { setMessages([...next, { role: "assistant", content: modificationData.message || "The code update is deploying now." }]); return; }
       }
       const response = await fetch("/api/chat", {
         method: "POST",
@@ -193,7 +202,7 @@ export default function Home() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" style={runtimeTheme ? ({ "--background": runtimeTheme.backgroundColor, "--foreground": runtimeTheme.foregroundColor, "--accent": runtimeTheme.accentColor, backgroundColor: runtimeTheme.backgroundColor } as React.CSSProperties) : undefined}>
       {menuOpen && (
         <div className="menu-backdrop" onClick={() => setMenuOpen(false)}>
           <aside className="side-menu" onClick={event => event.stopPropagation()} aria-label="Main menu">
