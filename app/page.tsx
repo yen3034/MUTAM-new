@@ -230,7 +230,7 @@ export default function Home() {
         "--user-bubble": runtimeTheme.userBubbleColor || runtimeTheme.accentColor,
         "--user-bubble-text": runtimeTheme.userBubbleTextColor || "#172016",
         "--assistant-text": runtimeTheme.assistantTextColor || runtimeTheme.foregroundColor,
-        "--composer-surface": runtimeTheme.composerColor || runtimeTheme.surfaceColor || "#FFFFFF",
+        "--composer-surface": runtimeTheme.composerColor || (runtimeTheme.surfaceMode === "glass" ? "color-mix(in srgb, " + (runtimeTheme.surfaceColor || "#FFFFFF") + " 78%, transparent)" : (runtimeTheme.surfaceColor || "#FFFFFF")),
         "--composer-text": runtimeTheme.composerTextColor || runtimeTheme.foregroundColor,
         "--background-paint": runtimeTheme.backgroundMode === "gradient"
           ? "linear-gradient(135deg, " + runtimeTheme.backgroundColor + ", " + (runtimeTheme.backgroundSecondaryColor || runtimeTheme.backgroundColor) + ")"
