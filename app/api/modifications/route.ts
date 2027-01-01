@@ -198,23 +198,48 @@ export async function GET() {
   return NextResponse.json({ ok: passed, checks });
 }
 
-async function createInstantTheme(requestText: string) {
+type InstantTheme = {
+  backgroundColor: string; foregroundColor: string; accentColor: string; mutedColor: string;
+  surfaceColor: string; surfaceTextColor: string; borderColor: string;
+  userBubbleColor: string; userBubbleTextColor: string; assistantTextColor: string;
+  composerColor: string; composerTextColor: string; backgroundSecondaryColor: string;
+  backgroundMode: "solid" | "gradient"; surfaceMode: "solid" | "glass";
+  shadowMode: "none" | "soft" | "glow"; fontFamily: "arial" | "modern" | "monospace" | "serif";
+  cornerStyle: "sharp" | "soft" | "round"; summary: string;
+};
+
+async function createInstantTheme(requestText: string): Promise<InstantTheme> {
   const apiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_3;
   if (!apiKey) throw new Error("Gemini is not configured.");
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const prompt = "Create an instant visual theme update for this chat interface: " + requestText + ". Return JSON only: {\"backgroundColor\":\"#RRGGBB\",\"foregroundColor\":\"#RRGGBB\",\"accentColor\":\"#RRGGBB\",\"summary\":\"short description\"}. Choose readable foreground contrast. Preserve sage accent #9ABF8D unless explicitly asked to change it. No CSS, URLs, code or extra fields.";
+  const prompt = "You are MUTAM's universal interface design interpreter. Interpret the complete intent of this natural-language design request and return a coordinated design system for the existing chat interface. Do not merely change the background colour. Account for the requested aesthetic, palette, typography, panels, borders, corners, shadows, gradient treatment and readability. References such as Jarvis, holographic, futuristic, minimal, luxury, retro terminal, paper and glass are design directions; translate them into a coherent complete visual result. Preserve layout and working controls unless explicitly asked otherwise. Explicit colour instructions take priority. This operation styles the interface only; do not claim to generate subject images.\n\nUSER REQUEST:\n" + requestText + "\n\nReturn JSON only with exactly these fields: backgroundColor, foregroundColor, accentColor, mutedColor, surfaceColor, surfaceTextColor, borderColor, userBubbleColor, userBubbleTextColor, assistantTextColor, composerColor, composerTextColor, backgroundSecondaryColor (each a six-digit #RRGGBB colour); backgroundMode (solid|gradient); surfaceMode (solid|glass); shadowMode (none|soft|glow); fontFamily (arial|modern|monospace|serif); cornerStyle (sharp|soft|round); summary (one short sentence). Use a gradient when appropriate, glass only for a glass aesthetic, glow for holographic/neon styles while preserving legibility. No CSS, HTML, JavaScript, URLs or extra fields.";
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
     method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 300, responseMimeType: "application/json" } }), cache: "no-store"
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 900, responseMimeType: "application/json" } }),
+    cache: "no-store"
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.error?.message || "Gemini could not prepare the instant theme (" + response.status + ").");
+  if (!response.ok) throw new Error(data?.error?.message || "Gemini could not interpret the design request (" + response.status + ").");
   const raw = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("").trim();
-  if (!raw) throw new Error("Gemini returned an empty theme.");
-  const theme = JSON.parse(raw) as Record<string, unknown>;
-  const validHex = (value: unknown) => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
-  if (!validHex(theme.backgroundColor) || !validHex(theme.foregroundColor) || !validHex(theme.accentColor)) throw new Error("The generated theme did not pass colour validation.");
-  return { backgroundColor: theme.backgroundColor, foregroundColor: theme.foregroundColor, accentColor: theme.accentColor, summary: typeof theme.summary === "string" ? theme.summary.slice(0, 160) : "Updated the interface appearance." };
+  if (!raw) throw new Error("Gemini returned an empty design specification.");
+  const parsed = JSON.parse(raw) as Record<string, unknown>;
+  const validHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+  const fields = ["backgroundColor","foregroundColor","accentColor","mutedColor","surfaceColor","surfaceTextColor","borderColor","userBubbleColor","userBubbleTextColor","assistantTextColor","composerColor","composerTextColor","backgroundSecondaryColor"];
+  for (const field of fields) if (!validHex(parsed[field])) throw new Error("The design specification contained an invalid colour. Please try again.");
+  const pick = (v: unknown, allowed: string[], fallback: string) => typeof v === "string" && allowed.includes(v) ? v : fallback;
+  return {
+    backgroundColor: parsed.backgroundColor as string, foregroundColor: parsed.foregroundColor as string, accentColor: parsed.accentColor as string,
+    mutedColor: parsed.mutedColor as string, surfaceColor: parsed.surfaceColor as string, surfaceTextColor: parsed.surfaceTextColor as string,
+    borderColor: parsed.borderColor as string, userBubbleColor: parsed.userBubbleColor as string, userBubbleTextColor: parsed.userBubbleTextColor as string,
+    assistantTextColor: parsed.assistantTextColor as string, composerColor: parsed.composerColor as string, composerTextColor: parsed.composerTextColor as string,
+    backgroundSecondaryColor: parsed.backgroundSecondaryColor as string,
+    backgroundMode: pick(parsed.backgroundMode,["solid","gradient"],"solid") as InstantTheme["backgroundMode"],
+    surfaceMode: pick(parsed.surfaceMode,["solid","glass"],"solid") as InstantTheme["surfaceMode"],
+    shadowMode: pick(parsed.shadowMode,["none","soft","glow"],"soft") as InstantTheme["shadowMode"],
+    fontFamily: pick(parsed.fontFamily,["arial","modern","monospace","serif"],"modern") as InstantTheme["fontFamily"],
+    cornerStyle: pick(parsed.cornerStyle,["sharp","soft","round"],"soft") as InstantTheme["cornerStyle"],
+    summary: typeof parsed.summary === "string" ? parsed.summary.slice(0,160) : "Updated the interface design."
+  };
 }
 export async function POST(request: NextRequest) {
   try {
