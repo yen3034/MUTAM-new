@@ -239,10 +239,11 @@ export default function Home() {
           : runtimeTheme.fontFamily === "monospace" ? "ui-monospace, SFMono-Regular, Menlo, monospace"
           : runtimeTheme.fontFamily === "serif" ? "Georgia, 'Times New Roman', serif"
           : "Arial, Helvetica, sans-serif",
-        "--corner-radius": runtimeTheme.cornerStyle === "sharp" ? "8px" : runtimeTheme.cornerStyle === "round" ? "24px" : "16px",
+        "--corner-radius": runtimeTheme.cornerStyle === "sharp" ? "8px" : runtimeTheme.cornerStyle === "round" ? "24px" : runtimeTheme.cornerStyle === "soft" ? "16px" : "22px",
+        "--bubble-radius": runtimeTheme.cornerStyle === "sharp" ? "8px" : runtimeTheme.cornerStyle === "round" ? "24px" : runtimeTheme.cornerStyle === "soft" ? "16px" : "20px",
         "--surface-shadow": runtimeTheme.shadowMode === "glow"
           ? "0 0 24px " + runtimeTheme.accentColor + "55"
-          : runtimeTheme.shadowMode === "soft" ? "0 4px 24px rgba(0,0,0,.10)" : "none",
+          : runtimeTheme.shadowMode === "soft" ? "0 4px 24px rgba(0,0,0,.10)" : runtimeTheme.shadowMode === "none" ? "none" : "0 2px 12px rgba(0,0,0,.045)",
         background: "var(--background-paint)"
       } as React.CSSProperties) : undefined}>
       {menuOpen && (
