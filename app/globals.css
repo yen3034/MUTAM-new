@@ -98,7 +98,7 @@ button { color: inherit; }
 .app-header, .chat-area, .welcome, .messages, .composer-area { font-family: var(--font-choice, var(--font)); }
 .welcome h1, .message.assistant .message-text { color: var(--assistant-text, var(--foreground)); }
 .welcome p, .disclaimer { color: var(--muted, #858585); }
-.message.user .message-text { background: var(--user-bubble, var(--accent)); color: var(--user-bubble-text, #172016); border-radius: var(--corner-radius, 20px); }
+.message.user .message-text { background: var(--user-bubble, var(--accent)); color: var(--user-bubble-text, #172016); border-radius: var(--bubble-radius, 20px); }
 .message.assistant .message-text { color: var(--assistant-text, var(--foreground)); }
 .composer { background: var(--composer-surface, var(--surface-paint, var(--surface, #fff))); backdrop-filter: blur(var(--surface-blur, 0px)); border-color: var(--border-color, #dedede); border-radius: var(--corner-radius, 22px); box-shadow: var(--surface-shadow, 0 2px 12px rgba(0,0,0,.045)); }
 .composer textarea { color: var(--composer-text, var(--foreground)); }
